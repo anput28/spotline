@@ -136,7 +136,10 @@ BRIDGE = {"width": 26.0, "underside": 8.0, "girder_x": 6.5, "girder_depth": 1.8,
 PIER_RADIUS = 0.9
 # Ringhiere delle rampe, come quelle dei balconi: corrimano, traverso in basso e bacchette verticali (solo grafica).
 RAILING = {"bar": 0.022, "spacing": 0.13, "bottom": 0.1}
+PIER_PAINT = 3.2  # fin dove arrivano i graffiti sulle due pile davanti al park
 PIER_ROWS = [-2.0 - 35.0 * k for k in range(8)]  # la prima fila poco davanti alla recinzione d'ingresso
+
+CEMETERY_PIECE = {"y": (5.0, 39.0), "height": 3.5}  # tratto dipinto del muro del cimitero, visto dal park
 
 ROAD = {"gravel": 3.0, "width": 7.0, "sidewalk": 2.0}  # dal bordo della platea verso l'esterno
 # Isola di brecciolino attorno al park, chiusa da un cordolo di cemento basso. Davanti all'ingresso
@@ -740,7 +743,10 @@ def wheel(name, center, radius, width, col, mat, sides=12):
 
 def cemetery(wall_x, col, mats):
     """Lato cimitero: muro alto con l'onda in rilievo, cipressi, blocchi dei loculi."""
-    box_between("cemetery_wall", (wall_x - 0.4, -300, 0), (wall_x, 300, 3.5), col, mats["wall"])
+    box_between("cemetery_wall", (wall_x - 0.4, -300, 0), (wall_x, 300, CEMETERY_PIECE["height"]), col, mats["wall"])
+    # il tratto dipinto, davanti al park: un foglio appena staccato dal muro, dello stesso colore
+    (y0, y1), h, face = CEMETERY_PIECE["y"], CEMETERY_PIECE["height"], wall_x + 0.03
+    mesh_object("cemetery_piece", [(face, y0, 0), (face, y1, 0), (face, y1, h), (face, y0, h)], [(0, 1, 2, 3)], col, mat=mats["wall"])
     y = -290.0
     while y < 290:
         h = 11 + rng.random() * 6
@@ -820,7 +826,12 @@ def bridge(col, mats):
     # pile
     for py in PIER_ROWS:
         for side in (-1, 1):
-            pier(f"pier_{int(py)}_{side}", (side * b["girder_x"], py), z - b["girder_depth"], col, mats)
+            pos, top = (side * b["girder_x"], py), z - b["girder_depth"]
+            if py == PIER_ROWS[0]:  # la base dipinta è un pezzo a parte
+                pier(f"pier_front_{side}", pos, PIER_PAINT, col, mats)
+                pier(f"pier_{int(py)}_{side}", pos, top, col, mats, bottom=PIER_PAINT)
+            else:
+                pier(f"pier_{int(py)}_{side}", pos, top, col, mats)
     # spalla dietro l'ingresso secondario e rilevato che scende
     a0, a1 = ABUTMENT_Y
     # i fianchi della spalla sono sulla linea esterna del cordolo, che finisce proprio contro il muro
@@ -833,11 +844,11 @@ def bridge(col, mats):
     box_between("bridge_far", (-half, py - 200, z), (half, y0, z + 0.6), col, mats["bridge"])
 
 
-def pier(name, pos, top, col, mats):
+def pier(name, pos, top, col, mats, bottom=0.0):
     x, y = pos
     r, sides = PIER_RADIUS, SEGMENTS["pier"]
     verts = []
-    for z in (0.0, top):
+    for z in (bottom, top):
         for k in range(sides):
             a = 2 * math.pi * k / sides
             verts.append((x + math.cos(a) * r, y + math.sin(a) * r, z))
@@ -869,14 +880,54 @@ class Painted(NamedTuple):
 
 
 FUNBOX_EDGE = FUNBOX["x0"] + FUNBOX["top_width"] + FUNBOX["bank"]  # base della rampa verso il centro
+
+
+def across(value, start, end):
+    """Posizione di `value` tra due estremi (0..1). Chi guarda la faccia ha `start` a sinistra: così le scritte non sono a specchio."""
+    return (value - start) / (end - start)
+
+
+def along_curve(z, ramp):
+    """Quanto si è saliti lungo la curva di un quarter (0..1): con la sola quota le lettere si stirerebbero verso terra."""
+    def angle(height):
+        return math.acos(max(-1.0, 1 - height / ramp["radius"]))
+
+    return angle(max(0.0, z)) / angle(ramp["height"])
+
+
+def quarter_zone(piece, ramp, axis, start, end):
+    """Un quarter dritto: `axis` è la direzione orizzontale della scritta, da `start` a `end`."""
+    return Painted((piece,), lambda n: n.z > 0.01, lambda p: (across(getattr(p, axis), start, end), along_curve(p.z, ramp)))
+
+
+def pier_zone(side):
+    """La base di una pila, solo la metà verso il park: la scritta segue la curva."""
+    def locate(p):
+        return 1 - math.atan2(max(0.0, p.y - PIER_ROWS[0]), side * BRIDGE["girder_x"] - p.x) / math.pi, p.z / PIER_PAINT
+
+    return Painted((f"pier_front_{side}",), lambda n: n.y > 0 and abs(n.z) < 0.1, locate)
+
+
+HIGH_X = (HIGH_QUARTER["deck_x"][0] + HIGH_QUARTER["corner_radius"], HIGH_QUARTER["deck_x"][1])  # tratto dritto, senza l'angolo stondato
+HIGH_Y = (PAD, PAD + HIGH_QUARTER["deck_depth"] - HIGH_QUARTER["corner_radius"])
+MINI_X = (MINI["x"][0] + MINI["corner_radius"], MINI["x"][1])
 PAINTED = {
     "spalla": Painted(("abutment",), lambda n: n.y < -0.9, lambda p: (0.5 + p.x / (2 * ISLAND["half_width"]), p.z / (BRIDGE["underside"] + 0.6))),
+    "cimitero": Painted(("cemetery_piece",), lambda n: True, lambda p: (across(p.y, *CEMETERY_PIECE["y"]), p.z / CEMETERY_PIECE["height"])),
     "parete": Painted(("back_bank_1", "back_bank_2", "back_bank_3", "back_quarter_4", "back_bank_5"), lambda n: n.y < -0.3 and n.z > 0.1, lambda p: (0.5 + p.x / (2 * INNER["x"]), (p.y - BACK_TOE) / WALL["bank_run"])),
-    "funboxFronte": Painted(("funbox",), lambda n: n.y < -0.1 and n.z > 0.5, lambda p: ((p.x - FUNBOX["x0"]) / (FUNBOX_EDGE - FUNBOX["x0"]), (p.y - FUNBOX_Y) / FUNBOX["bank"])),
+    "funboxFronte": Painted(("funbox",), lambda n: n.y < -0.1 and n.z > 0.5, lambda p: (across(p.x, FUNBOX["x0"], FUNBOX_EDGE), (p.y - FUNBOX_Y) / FUNBOX["bank"])),
+    "funboxRetro": Painted(("funbox",), lambda n: n.y > 0.1 and n.z > 0.5, lambda p: (across(p.x, FUNBOX_EDGE, FUNBOX["x0"]), (FUNBOX_Y + FUNBOX_LENGTH - p.y) / FUNBOX["bank"])),
     "funboxLato": Painted(("funbox",), lambda n: n.x > 0.1 and n.z > 0.5, lambda p: ((p.y - FUNBOX_Y) / FUNBOX_LENGTH, (FUNBOX_EDGE - p.x) / FUNBOX["bank"])),
-    "mini": Painted(("mini_a_-y", "mini_b_-y"), lambda n: n.y < -0.01 and n.z > 0.01, lambda p: ((p.x - MINI["x"][0]) / (MINI["x"][1] - MINI["x"][0]), p.z / MINI["height"])),
-    "ingresso": Painted(("high_quarter_left_+y", "high_quarter_right_+y"), lambda n: n.y > 0.01 and n.z > 0.01, lambda p: ((HIGH_QUARTER["deck_x"][1] - abs(p.x)) / (HIGH_QUARTER["deck_x"][1] - HIGH_QUARTER["deck_x"][0]), p.z / HIGH_QUARTER["height"])),
-    "pila": Painted((f"pier_{int(PIER_ROWS[0])}_-1", f"pier_{int(PIER_ROWS[0])}_1"), lambda n: abs(n.z) < 0.1, lambda p: (0.5 + (abs(p.x) - BRIDGE["girder_x"]) / (2 * PIER_RADIUS), p.z / (BRIDGE["underside"] - BRIDGE["girder_depth"]))),
+    "ingressoSinistra": quarter_zone("high_quarter_left_+y", HIGH_QUARTER, "x", -HIGH_X[0], -HIGH_X[1]),
+    "ingressoDestra": quarter_zone("high_quarter_right_+y", HIGH_QUARTER, "x", HIGH_X[1], HIGH_X[0]),
+    "internoSinistra": quarter_zone("high_quarter_left_+x", HIGH_QUARTER, "y", *HIGH_Y),
+    "internoDestra": quarter_zone("high_quarter_right_-x", HIGH_QUARTER, "y", *reversed(HIGH_Y)),
+    "miniA": quarter_zone("mini_a_-y", MINI, "x", *MINI_X),
+    "miniARetro": quarter_zone("mini_a_+y", MINI, "x", *reversed(MINI_X)),
+    "miniB": quarter_zone("mini_b_-y", MINI, "x", *MINI_X),
+    "miniBRetro": quarter_zone("mini_b_+y", MINI, "x", *reversed(MINI_X)),
+    "pilaSinistra": pier_zone(-1),
+    "pilaDestra": pier_zone(1),
 }
 
 

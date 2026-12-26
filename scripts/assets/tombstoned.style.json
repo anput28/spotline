@@ -11,15 +11,24 @@
   },
   "graffiti": {
     "image": "graffiti.png",
-    "size": 2048,
+    "size": 4096,
     "regions": {
-      "spalla": { "rect": [0, 0, 2048, 568], "background": "wall" },
-      "parete": { "rect": [0, 576, 2048, 300], "background": "ramp" },
-      "funboxFronte": { "rect": [0, 884, 900, 380], "background": "ramp" },
-      "funboxLato": { "rect": [908, 884, 1140, 320], "background": "ramp" },
-      "mini": { "rect": [0, 1272, 900, 280], "background": "ramp" },
-      "ingresso": { "rect": [908, 1272, 800, 420], "background": "ramp" },
-      "pila": { "rect": [0, 1700, 800, 340], "background": "pier" }
+      "spalla": { "rect": [0, 0, 4096, 1136], "background": "wall" },
+      "cimitero": { "rect": [0, 1152, 4096, 422], "background": "wall" },
+      "parete": { "rect": [0, 1592, 4096, 480], "background": "ramp" },
+      "funboxFronte": { "rect": [0, 2088, 1140, 491], "background": "ramp" },
+      "funboxRetro": { "rect": [1156, 2088, 1140, 491], "background": "ramp" },
+      "funboxLato": { "rect": [2312, 2088, 1710, 491], "background": "ramp" },
+      "ingressoSinistra": { "rect": [0, 2595, 720, 531], "background": "ramp" },
+      "ingressoDestra": { "rect": [736, 2595, 720, 531], "background": "ramp" },
+      "internoSinistra": { "rect": [1472, 2595, 1260, 531], "background": "ramp" },
+      "internoDestra": { "rect": [2748, 2595, 1260, 531], "background": "ramp" },
+      "miniA": { "rect": [0, 3142, 990, 360], "background": "ramp" },
+      "miniARetro": { "rect": [1006, 3142, 990, 360], "background": "ramp" },
+      "miniB": { "rect": [2012, 3142, 990, 360], "background": "ramp" },
+      "miniBRetro": { "rect": [3018, 3142, 990, 360], "background": "ramp" },
+      "pilaSinistra": { "rect": [0, 3518, 481, 544], "background": "pier" },
+      "pilaDestra": { "rect": [497, 3518, 481, 544], "background": "pier" }
     }
   },
   "fence": { "image": "rete.png", "alpha": 0.5, "tiles_per_meter": 1.6 }

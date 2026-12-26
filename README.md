@@ -79,8 +79,10 @@ Il gioco parte sul Tombstoned Skatepark ([ADR 0008](docs/adr/0008-scena-tombston
 
 I graffiti stanno in `public/assets/locations/tombstoned/graffiti.png`, separati dal file 3D. Per cambiarli basta sostituire l'immagine e ricaricare la pagina.
 
-- **Riquadri:** ogni zona dipinta del park prende un riquadro dell'immagine. Posizione e misura (`[x, y, larghezza, altezza]`, in pixel su 2048×2048, dall'alto a sinistra) sono in [scripts/assets/tombstoned.style.json](scripts/assets/tombstoned.style.json). Un'immagine quadrata più grande va bene, se mantiene le proporzioni.
+- **Riquadri:** ogni zona dipinta del park prende un riquadro dell'immagine. Posizione e misura (`[x, y, larghezza, altezza]`, in pixel su una griglia di 4096×4096, dall'alto a sinistra) sono in [scripts/assets/tombstoned.style.json](scripts/assets/tombstoned.style.json). L'immagine salvata è 3072×3072, perché a 4096 la grafica integrata perde qualche fotogramma; un'altra misura quadrata va bene, se mantiene le proporzioni.
 - **Fondo:** ogni riquadro va riempito fino ai bordi con il colore della rampa o del muro, altrimenti si vede lo stacco. L'immagine non ha trasparenza.
+- **Stili e scritte:** old school, bubble, wildstyle e tag con il fat cap sono disegnati in [scripts/assets/graffiti-stili.ts](scripts/assets/graffiti-stili.ts). Che cosa va in ogni riquadro, con parole e colori, si decide in `PIECES` di [scripts/assets/tombstoned-images.ts](scripts/assets/tombstoned-images.ts). Ogni stile ha solo le lettere usate finora: se ne manca una, lo script lo dice.
+- **Zone nuove:** cambiare i riquadri o aggiungerne uno richiede di rigenerare anche il file 3D (vedi sopra).
 - **`npm run graffiti`** ridisegna quelli attuali e sovrascrive l'immagine: non va usato dopo averla sostituita.
 
 ## Immagini e fps
