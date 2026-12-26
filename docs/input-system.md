@@ -2,13 +2,15 @@
 
 Dec 3, 2026 · @Angelo
 
+> **Sul branch `alternative-dev`** comandi e regole della demo sono nell'[ADR 0016](adr/0016-regole-dei-grind-spin-e-grab.md) (2026-12-26). Questo documento li riporta e tiene anche quello che nella demo non c'è: pagina 2, varianti tecniche, stile, flip e cambio grind.
+
 ## Riassunto
 
 Il giocatore sceglie il trick con **un tasto famiglia + una direzione**: tutto il resto lo deduce il gioco dal modo in cui lo skater arriva sull'ostacolo.
 
 - **Cosa sceglie il giocatore:** solo ciò che uno skater vero decide (soul o groove, quale grind).
 - **Cosa deduce il gioco:** lato del corpo (frontside/backside), alley-oop, topside, fakie/switch, rotazioni.
-- **Risultato:** circa 28 grind base selezionabili con 2 tasti, 8 direzioni e 1 dorsale; le centinaia di combinazioni di Book of Grinds (es. Kindgrind = AO Topside Mizou) nascono dal gameplay, non da comandi dedicati. Gli air trick usano lo stesso schema: tasto Grab + direzione, rotazione con lo stick, flip allo stacco.
+- **Risultato:** circa 28 grind base selezionabili con 2 tasti, 8 direzioni e la pagina 2; le centinaia di combinazioni di Book of Grinds (es. Kindgrind = AO Topside Mizou) nascono dal gameplay, non da comandi dedicati. Gli air trick usano lo stesso schema: tasto Grab + direzione, rotazione con il comando di movimento, flip allo stacco.
 - **Obiettivi:** imparabile in 5 minuti, profondo per chi vuole fare combo, identico su gamepad, tastiera e touch.
 
 ## Struttura dei trick
@@ -32,11 +34,11 @@ Un solo gesto (tasto + direzione) produce il grind base; le varianti si aggiungo
 
 ## Mappatura direzione → grind
 
-Ogni famiglia ha 9 posizioni (neutro + 8 direzioni) su 2 pagine: 18 slot per famiglia, sufficienti per tutti i grind base. La pagina 2 si attiva tenendo premuto il dorsale. Assegnazione provvisoria, da validare nei playtest.
+Ogni famiglia ha 9 posizioni (neutro + 8 direzioni) su 2 pagine: 18 slot per famiglia, sufficienti per tutti i grind base. La pagina 2 si attiva tenendo premuto un tasto, da assegnare quando servirà. Assegnazione provvisoria, da validare nei playtest.
 
 **Famiglia soul**
 
-| Stick | Pagina 1 | Pagina 2 (dorsale) |
+| Direzione | Pagina 1 | Pagina 2 |
 | --- | --- | --- |
 | Neutro | Soul | Hot Dog |
 | ↑ | Makio | Tea Kettle |
@@ -50,7 +52,7 @@ Ogni famiglia ha 9 posizioni (neutro + 8 direzioni) su 2 pagine: 18 slot per fam
 
 **Famiglia groove** (frontside o backside deciso dal gioco)
 
-| Stick | Pagina 1 | Pagina 2 (dorsale) |
+| Direzione | Pagina 1 | Pagina 2 |
 | --- | --- | --- |
 | Neutro | Frontside / Backside | UFO |
 | ↑ | Royale | Tabernacle |
@@ -70,11 +72,12 @@ Le varianti non hanno un tasto: il gioco le legge dallo stato dello skater al mo
 
 | Variante | Regola di rilevamento | Input del giocatore |
 | --- | --- | --- |
-| Frontside / Backside | Petto o schiena rivolti all'ostacolo durante l'approccio | Nessuno |
-| Alleyoop (AO) | Rotazione nel salto nel verso opposto a quello naturale verso l'ostacolo | Direzione della rotazione in aria |
+| Frontside / Backside | Pattini al contatto: in avanti è frontside, all'indietro è backside | Verso di arrivo e rotazione in aria |
+| Alley-oop (AO) | Arrivo in avanti, grind all'indietro, ruotando con lo sguardo sull'ostacolo | Rotazione in aria |
+| Truespin | Come l'alley-oop, ma ruotando alla cieca | Rotazione in aria |
 | Topside | Contatto con la parte superiore dell'ostacolo dopo un salto sopra il bordo | Altezza del salto |
-| Fakie / Switch | Posizione di pattinata (all'indietro / piedi invertiti) all'arrivo | Posizione corrente |
-| Truespin, Zero Spin, Half Cab, Full Cab | Gradi di rotazione accumulati in aria e verso | Rotazione in aria |
+| Fakie / Switch | Posizione di pattinata (all'indietro / piedi invertiti) allo stacco | Posizione corrente |
+| Zero Spin, Half Cab, Full Cab | Arrivo in fakie con rotazione di 0, 180 (guardando l'ostacolo) o 360 gradi | Rotazione in aria |
 | Negative, Rough, Tough, Darkside, Farside | Varianti tecniche avanzate | Tasto modificatore in modalità Pro (da definire) |
 | Christ, Grabbed, Rocket, Channel | Posa di stile durante il grind, dà punti extra | Tasto stile tenuto premuto + direzione |
 | Stall | Velocità sotto una soglia durante il contatto | Nessuno |
@@ -83,11 +86,11 @@ Il nome mostrato a schermo si compone come: varianti + grind base, sostituito da
 
 ## Air trick
 
-Gli air trick seguono la stessa logica dei grind: in aria **tasto Grab + direzione** sceglie la presa, la rotazione si fa con lo stick e i flip si lanciano allo stacco dalla rampa.
+Gli air trick seguono la stessa logica dei grind: in aria **tasto Grab + direzione** sceglie la presa, la rotazione si fa con il comando di movimento e i flip si lanciano allo stacco dalla rampa.
 
 **Grab** (tasto Grab in aria)
 
-| Stick | Pagina 1 | Pagina 2 (dorsale) |
+| Direzione | Pagina 1 | Pagina 2 |
 | --- | --- | --- |
 | Neutro | Mute | Rocket |
 | ↑ | Japan | Med |
@@ -103,7 +106,7 @@ Gli air trick seguono la stessa logica dei grind: in aria **tasto Grab + direzio
 
 | Trick | Come si esegue | Note |
 | --- | --- | --- |
-| Spin 180, 360, 540, 720… | Stick ruotato a sinistra o destra in aria; i gradi si sommano | Il verso decide anche l'alley-oop sul grind successivo |
+| Spin 180, 360, 540, 720… | Movimento a sinistra o destra in aria, o già durante la carica del salto; i gradi si sommano | La rotazione decide anche il nome del grind successivo |
 | Late spin | Rotazione iniziata dopo la presa | Riconosciuto dal gioco |
 | Frontflip / Backflip | Salto tenuto allo stacco + ↑ / ↓ | Solo da rampa o quarter |
 | Misty flip / Corkscrew | Salto tenuto allo stacco + ← / → | Combinabili con lo spin |
@@ -111,7 +114,7 @@ Gli air trick seguono la stessa logica dei grind: in aria **tasto Grab + direzio
 | Versioni fakie | Stessi comandi partendo all'indietro | Dedotte dalla posizione |
 | Bio flip, McTwist | Flip + spin combinati | Riconosciuti dalla combinazione |
 
-Tenere premuto Grab più a lungo accentua la presa (tweak) e dà più punti; se non la si rilascia prima di toccare terra, lo skater cade. Il nome a schermo si compone come per i grind, ad esempio "Fakie 540 Liu Kang".
+Tenere premuto Grab più a lungo accentua la presa (tweak) e dà più punti; se non la si rilascia prima di toccare terra, lo skater cade (con circa 0,1 s di tolleranza). Il nome a schermo si compone come per i grind, ad esempio "Fakie 540 Liu Kang".
 
 ## Schema comandi per piattaforma
 
@@ -119,15 +122,16 @@ Le stesse azioni su tutte le piattaforme; cambia solo il dispositivo fisico.
 
 | Azione | Gamepad | Tastiera | Touch |
 | --- | --- | --- | --- |
-| Movimento / direzione trick | Stick sinistro | W A S D | Joystick virtuale a sinistra |
-| Salto | A / Croce | Spazio | Tap sul tasto Salto |
-| Grind famiglia soul | X / Quadrato | V | Tasto Soul a destra + swipe nella direzione |
-| Grind famiglia groove | B / Cerchio | K | Tasto Groove a destra + swipe nella direzione |
-| Grab in aria | Y / Triangolo + direzione | I + direzione | Tasto Grab + swipe nella direzione |
+| Movimento | Stick sinistro | Frecce | Joystick virtuale a sinistra |
+| Direzione del trick | Stick destro | W A S D | Swipe sul tasto del trick |
+| Salto | A / Croce oppure LT / L2 | Spazio | Tap sul tasto Salto |
+| Grind famiglia soul | RB / R1 | Q | Tasto Soul a destra + swipe nella direzione |
+| Grind famiglia groove | RT / R2 | E | Tasto Groove a destra + swipe nella direzione |
+| Grab in aria | LB / L1 + direzione | F + direzione | Tasto Grab + swipe nella direzione |
 | Flip (da rampa) | Salto tenuto allo stacco + direzione | Spazio tenuto + direzione | Pressione prolungata su Salto + swipe |
-| Pagina 2 (grind e grab) | Dorsale destro (R1/RB) | Shift | Pressione prolungata sul tasto |
-| Stile (Christ, Grabbed…) | Dorsale sinistro (L1/LB) + direzione | L + direzione | Due dita sullo schermo |
-| Rotazione in aria | Stick sinistro durante il salto | A / D in aria | Swipe circolare |
+| Pagina 2 (grind e grab) | Da assegnare | Da assegnare | Pressione prolungata sul tasto |
+| Stile (Christ, Grabbed…) | Da assegnare | Da assegnare | Due dita sullo schermo |
+| Rotazione in aria | Stick sinistro durante il salto | ← / → in aria | Swipe circolare |
 | Uscita dal grind | Salto | Spazio | Tap sul tasto Salto |
 
 Nel browser gamepad e tastiera si leggono con la Gamepad API e gli eventi da tastiera del browser; il touch usa i Pointer Events.

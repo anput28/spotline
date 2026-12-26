@@ -4,6 +4,8 @@
 - **Data:** 2026-12-05
 - **Decisore:** Angelo (Project Manager / Design Architect)
 
+> **Sul branch `alternative-dev`** l'[ADR 0016](0016-regole-dei-grind-spin-e-grab.md) (2026-12-26) cambia comandi, regole dei nomi e lato dell'ostacolo, e aggiunge i livelli di difficoltà. Il resto di questo ADR resta valido.
+
 ## Contesto
 
 La fase 3 del primo traguardo chiede un grind, il **Soul**, eseguibile in modo affidabile su rail (metallo) e ledge (cemento), con equilibrio, uscita con salto, caduta e nome del trick a schermo (vedi `docs/piano-primo-traguardo.md`). Le curve di grind arrivano già dai file dei luoghi (`GRIND_`, ADR 0004); lo schema dei comandi è in `docs/input-system.md`; l'architettura in ADR 0006.

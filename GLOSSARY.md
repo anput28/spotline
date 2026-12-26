@@ -38,3 +38,35 @@ Le misure comuni del collo di ogni pattino, su cui si appoggia il fondo dei pant
 
 **Parte**:
 Un'unità di revisione del personaggio (corpo, viso, capelli e barba, vestiti, protezioni, pattini), approvata separatamente.
+
+## Trick
+
+I nomi e i loro significati seguono Book of Grinds.
+
+**Fakie**:
+Il modo di arrivare a un trick: all'indietro, al momento dello stacco. Non dice come si grinda.
+
+**Alley-oop**:
+Un grind fatto all'indietro rispetto alla marcia da chi è arrivato in avanti e ha ruotato guardando l'ostacolo.
+_Avoid_: fakie (per chi arriva in avanti e poi ruota)
+
+**Truespin**:
+Come l'alley-oop, ma ruotando alla cieca, cioè senza vedere l'ostacolo. Lo distingue lo sguardo, non il verso della rotazione (sinistra o destra).
+
+**Zero Spin**:
+Un grind fatto all'indietro da chi è arrivato in fakie e non ha ruotato.
+
+**Half Cab**:
+Un grind fatto in avanti da chi è arrivato in fakie e ha ruotato di 180 gradi guardando l'ostacolo.
+
+**Full Cab**:
+Un grind fatto all'indietro da chi è arrivato in fakie e ha ruotato di 360 gradi.
+
+**Frontside**:
+Un grind groove con il petto rivolto all'ostacolo. Nel gioco lo ottiene chi tocca l'ostacolo con i pattini in avanti rispetto alla marcia.
+
+**Backside**:
+Un grind groove con la schiena rivolta all'ostacolo. Nel gioco lo ottiene chi tocca l'ostacolo con i pattini all'indietro rispetto alla marcia.
+
+**Livello di difficoltà**:
+Il grado di un grind, diverso per ognuno: più è alto, più è difficile tenere l'equilibrio. In futuro deciderà anche l'ordine in cui i grind si sbloccano.

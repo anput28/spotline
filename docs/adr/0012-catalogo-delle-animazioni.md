@@ -4,6 +4,8 @@
 - **Data:** 2026-12-13
 - **Decisore:** Angelo (Project Manager / Design Architect)
 
+> **Sul branch `alternative-dev`** l'[ADR 0016](0016-regole-dei-grind-spin-e-grab.md) (2026-12-26) precisa carica e aiuto dello spin, aggiunge i grab Mute, Japan, Safety e Method, e distingue alley-oop e truespin.
+
 ## Contesto
 
 L'obiettivo del prototipo sono **movimenti realistici da skater**, non le animazioni essenziali dei giochi di vent'anni fa. Angelo ha stilato la lista dei movimenti; dopo le domande di dettaglio e le proposte accettate, questo ADR la fissa e indica quali animazioni chiedono comportamenti nuovi nella simulazione.
