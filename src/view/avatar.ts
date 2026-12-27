@@ -4,6 +4,7 @@ import { ImportMeshAsync } from "@babylonjs/core/Loading/sceneLoader";
 import { Matrix, Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
+import { type Gaze, HeadBones } from "./headLook";
 import { type Leg, plantFoot, refreshWorldMatrix } from "./legIk";
 
 /** Un'animazione del GLB, campionabile a qualunque tempo. */
@@ -52,6 +53,8 @@ export class Avatar {
 
   private readonly legs: Leg[] = [];
 
+  private headBones: HeadBones | null = null;
+
   private constructor(readonly root: AbstractMesh) {}
 
   static async load(scene: Scene, url: string): Promise<Avatar> {
@@ -83,6 +86,8 @@ export class Avatar {
       const [thigh, calf, foot] = ["thigh", "calf", "foot"].map((name) => avatar.bones.get(`${name}_${side}`));
       if (thigh && calf && foot) avatar.legs.push({ thigh, calf, foot });
     }
+    const [spine1, spine2, spine3, neck, head] = ["spine_01", "spine_02", "spine_03", "neck_01", "head"].map((name) => avatar.bones.get(name));
+    if (spine1 && spine2 && spine3 && neck && head) avatar.headBones = new HeadBones(avatar.root, [spine1, spine2, spine3], neck, head);
     for (const [name, jointName] of HALF_BONES) {
       const [half, joint] = [avatar.bones.get(name), avatar.bones.get(jointName)];
       if (half?.rotationQuaternion && joint?.rotationQuaternion) {
@@ -125,6 +130,11 @@ export class Avatar {
     for (const { half, joint, rest } of this.halves) {
       Quaternion.SlerpToRef(rest, joint.rotationQuaternion!, 0.5, half.rotationQuaternion!);
     }
+  }
+
+  /** Gira lo sguardo sopra l'animazione, con un peso da 0 a 1. */
+  look(gaze: Gaze, weight: number): void {
+    this.headBones?.aim(gaze, weight);
   }
 
   /** Muove il corpo con `move` lasciando i pattini dove sono: si piegano anche e ginocchia. */

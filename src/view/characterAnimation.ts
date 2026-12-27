@@ -1,3 +1,4 @@
+import type { Side } from "../sim/grind/obstacle";
 import type { Fall } from "../sim/skater/events";
 import type { SkaterDrive } from "../sim/skater/Skater";
 import type { SkaterStateName } from "../sim/skater/states/types";
@@ -119,17 +120,14 @@ export interface SkaterSnapshot {
   sinceJump: number;
   /** Secondi dall'ultimo atterraggio riuscito. */
   sinceLanding: number;
-  /** Nel grind: da che parte del corpo sta l'ostacolo. */
-  obstacle: ObstacleSide;
+  /** Nel grind: da che parte del corpo sta l'ostacolo (in fakie è il contrario che dalla marcia). */
+  obstacle: Side;
   /** Com'è cominciata l'ultima caduta: conta solo mentre cade. */
   fall: Fall | null;
 }
 
 /** Da che parte della marcia va la curva: -1 a sinistra, 1 a destra, 0 nessuna. */
 export type CurveSide = -1 | 0 | 1;
-
-/** Da che parte del corpo sta l'ostacolo (in fakie è il contrario che dalla marcia); un rail stretto non ha un lato e vale come a destra. */
-export type ObstacleSide = "left" | "right";
 
 export const ANIMATION_TUNING = {
   /** Tempo di sfumatura tra un'animazione e l'altra (s). */

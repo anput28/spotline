@@ -21,8 +21,8 @@ export interface SkaterEvents {
   "skater:air-trick": { trick: string; halfTurns: number; landed: boolean };
   /** Caduta, con la causa. */
   "skater:bail": Fall;
-  /** Inizio di un grind: nome completo a schermo e varianti dedotte. */
-  "skater:grind-start": { trick: string; base: string; surface: string; fakie: boolean; alleyOop: boolean };
+  /** Inizio di un grind: nome completo a schermo, verso in cui si grinda, mezzi giri con segno (positivi a destra) e se l'ultimo guardava l'ostacolo. */
+  "skater:grind-start": { trick: string; base: string; surface: string; fakie: boolean; halfTurns: number; sighted: boolean };
   /** Fine di un grind: causa, durata (s) e distanza percorsa (m). */
   "skater:grind-end": { trick: string; cause: GrindEndCause; time: number; distance: number };
   /** Lo skater si è rialzato nell'ultimo punto sicuro. */

@@ -16,6 +16,7 @@ import { bailing } from "./states/bailing";
 import { type GrindContact, grinding } from "./states/grinding";
 import { rolling } from "./states/rolling";
 import type { SkaterStateBehavior, SkaterStateName } from "./states/types";
+import type { Watched } from "./watching";
 import type { SkatingTuning } from "./tuning";
 
 export type { SkaterStateName } from "./states/types";
@@ -116,6 +117,8 @@ export class Skater implements GameModule {
   grindRequest: GrindRequest | null = null;
   /** Grind in corso (valido nello stato grinding). */
   grind: GrindContact | null = null;
+  /** L'ostacolo che guarda mentre ruota in volo, null se ruota alla cieca o non sta arrivando su nessuno. */
+  watched: Watched | null = null;
   /** L'ultima caduta (valida nello stato bailing). */
   fall: Fall | null = null;
 
@@ -224,7 +227,10 @@ export class Skater implements GameModule {
       this.spinAssisted = 0;
       this.spinLaunch = 0;
     }
-    if (name !== "airborne") this.spinRate = 0;
+    if (name !== "airborne") {
+      this.spinRate = 0;
+      this.watched = null;
+    }
     if (name === "grinding" || name === "bailing") this.spinCharge = 0;
     next.enter?.(this);
     if (from !== name) this.events.emit("skater:state", { from, to: name });

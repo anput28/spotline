@@ -60,7 +60,9 @@ Una direzione senza trick (D e diagonali) dà quello neutro.
 
 ### Lato dell'ostacolo
 
-È il lato dove c'è il **piano dell'ostacolo**: il cemento del ledge o il deck dietro il coping. Vale sia per i nomi sia per le pose. Prima i nomi lo deducevano da dove si arrivava, e agganciando lo spigolo lontano di un ledge contraddicevano l'animazione. Un rail isolato, che oggi nel park non c'è, userà il lato da cui si arriva.
+È il lato dove c'è il **piano dell'ostacolo**: il cemento del ledge o il deck dietro il coping. Vale sia per i nomi sia per le pose. Prima i nomi lo deducevano da dove si arrivava, e agganciando lo spigolo lontano di un ledge contraddicevano l'animazione. Un rail isolato, che oggi c'è solo nel park di prova, usa il lato da cui si arriva: chi ci arriva da sinistra ha l'ostacolo a destra.
+
+La simulazione lo cerca una volta, all'aggancio (`src/sim/grind/obstacle.ts`), e la vista usa quel risultato.
 
 ### Verso e nome
 
@@ -80,7 +82,9 @@ Contano tre cose: il verso allo **stacco** (avanti o fakie), la **rotazione** in
 | Fakie | 360 | all'indietro | Full Cab Soul |
 
 - **Guardando o alla cieca** (precisazione di Angelo): conta se durante la rotazione lo skater vede l'ostacolo, non se gira a sinistra o a destra. Il gioco lo ricava dall'ultimo mezzo giro prima del contatto: se il petto passa davanti all'ostacolo lo vede. La testa segue la stessa regola.
-- Con il 540 i gradi vanno davanti: "540 Alley-oop Soul".
+- **Sguardo mentre ruota** (ticket #15): quando la traiettoria porta su una curva di grind, spalle e testa si girano verso l'ostacolo nel mezzo giro in cui il petto ci passa davanti; alla cieca resta lo sguardo dello spin. Non serve aver già chiesto il grind.
+- **Rotazione non finita** (ticket #15): agganciando una curva i pattini si raddrizzano nel verso più vicino, e il nome segue quel verso. A 150 gradi si grinda all'indietro, quindi è un Alley-oop o un Truespin, anche se atterrando non sarebbe un 180.
+- Con il 540 i gradi vanno davanti: "540 Alley-oop Soul", "540 Half Cab Soul".
 - "Fakie Soul" per il 180 alla cieca è una scelta nostra: Book of Grinds non gli dà un nome.
 
 **Famiglia groove:** decide il verso dei pattini al contatto. In avanti è frontside, all'indietro è backside.

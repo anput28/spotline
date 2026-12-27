@@ -179,6 +179,8 @@ const SEQUENCES: Sequence[] = (() => {
   const short = [{ hold: jump, seconds: 0.1 }, { hold: free, seconds: 0.5 }];
   // sul ledge squadrato: aggancio subito, uscita con salto dopo circa un secondo; "sinistra" è l'altro spigolo
   const onLedge = (x: number, side: 1 | -1) => `${place(x, 1.95, -32, 0, -side, side * 5)} game.skater.state = "airborne";`;
+  // in volo verso lo stesso spigolo, con il tempo per una rotazione prima di toccarlo
+  const ontoLedge = (back: boolean) => `${place(14.95, 2.35, -31, 0, back ? 1 : -1, back ? -5 : 5)} game.skater.fakie = ${back}; game.skater.velocity.y = 2; game.skater.state = "airborne";`;
   const onCoping = `${place(9, 2.85, -11, 0, 1, 4)} game.skater.state = "airborne";`;
   const soul = [{ hold: ["KeyQ"], seconds: 0.1 }, { hold: free, seconds: 0.75 }, { hold: jump, seconds: 0.25 }, { hold: free, seconds: 0.9 }];
   // uno spin caricato: si tiene la direzione mentre si carica il salto e, dopo lo stacco, per il tempo che serve ai gradi voluti
@@ -225,6 +227,18 @@ const SEQUENCES: Sequence[] = (() => {
     { name: "soul-coping", at: onCoping, phases: soul, from: 0.08, every: 0.09 },
     { name: "soul-uscita", at: onLedge(14.95, 1), phases: soul, from: 1.0, every: 0.06 },
     { name: "soul-uscita-fakie", at: onLedge(14.95, -1), phases: soul, from: 1.0, every: 0.06, fakie: true },
+    // rotazioni verso lo spigolo a x = 14,95, con l'ostacolo a destra della marcia: il nome dice dove guarda la testa
+    ...[
+      { name: "rotazione-alley-oop", back: false, side: "ArrowRight", degrees: 180 },
+      { name: "rotazione-truespin", back: false, side: "ArrowLeft", degrees: 180 },
+      { name: "rotazione-360", back: false, side: "ArrowRight", degrees: 360 },
+      { name: "rotazione-half-cab", back: true, side: "ArrowLeft", degrees: 180 },
+      { name: "rotazione-fakie", back: true, side: "ArrowRight", degrees: 180 },
+      { name: "rotazione-full-cab", back: true, side: "ArrowLeft", degrees: 360 },
+    ].map(({ name, back, side, degrees }) => ({
+      name, at: `for (let i = 0; i < 60; i++) { ${place(14.95, 2.35, -31, 0, -1, 5)} advance(1); } ${ontoLedge(back)}`, from: 0.03, every: 0.09, gameCamera: true,
+      phases: [{ hold: [side, "KeyQ"], seconds: degrees / 540 }, { hold: free, seconds: 1.4 }],
+    })),
     { name: "ravvicinati-fakie", at: startFakie(4), phases: hops, from: 0.35, every: 0.15, fakie: true },
     { name: "caduta-avanti", at: start(6), phases: spin(54), ...fall },
     { name: "caduta-traverso", at: start(6), phases: spin(88), ...fall },
@@ -470,7 +484,8 @@ async function sequences(page: Page): Promise<void> {
       .composite(tiles)
       .jpeg({ quality: 90 })
       .toFile(path.join(out, `${q.name}.jpg`));
-    console.log(q.name, `${tiles.length / rows.length} istanti, uno ogni ${q.every.toFixed(2)} s`);
+    const trick = await page.js(`document.querySelector(".trick-hud__name").textContent`); // l'ultimo letto a schermo
+    console.log(q.name, trick ? `"${trick}",` : "", `${tiles.length / rows.length} istanti, uno ogni ${q.every.toFixed(2)} s`);
     if (q.fall) console.log("  distanza da terra (cm, negativa se affonda):", gaps.map((gap) => (gap * 100).toFixed(1)).join("  ") || "nessuna caduta animata");
   }
 }

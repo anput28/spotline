@@ -53,6 +53,28 @@ export class SlopeWorld implements CollisionWorld {
   }
 }
 
+/** Mondo di prova: il terreno a y = 0 e un ledge con il piano a quota `top`, tra x = `from` e x = `to`. Le facce verticali non ci sono. */
+export class LedgeWorld implements CollisionWorld {
+  constructor(
+    private readonly top: number,
+    private readonly from: number,
+    private readonly to: number,
+  ) {}
+
+  castSphere(from: Vector3, to: Vector3, radius: number): SphereHit | null {
+    const crossing = (height: number): SphereHit | null => {
+      const level = height + radius;
+      if (from.y < level - 1e-6 || to.y >= level) return null;
+      const fraction = Math.max(0, (from.y - level) / (from.y - to.y));
+      const center = Vector3.Lerp(from, to, fraction);
+      return { center, point: new Vector3(center.x, height, center.z), normal: Vector3.Up(), fraction };
+    };
+    const plane = crossing(this.top);
+    if (plane && plane.point.x >= this.from && plane.point.x <= this.to) return plane;
+    return crossing(0);
+  }
+}
+
 export function frame(
   move: { x?: number; y?: number } = {},
   buttons: Partial<Record<ButtonAction, "down" | "pressed" | "released">> = {},

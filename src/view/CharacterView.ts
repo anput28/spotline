@@ -3,14 +3,16 @@ import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { EventBus } from "../core/events";
 import type { GameModule } from "../core/module";
+import { opposite, type Side } from "../sim/grind/obstacle";
 import type { SkaterEvents } from "../sim/skater/events";
 import type { Skater } from "../sim/skater/Skater";
 import type { GrindContact } from "../sim/skater/states/grinding";
 import type { Avatar } from "./avatar";
 import { Ragdoll } from "./ragdoll";
-import { ANIMATION_TUNING, chooseClips, type ClipTargets, ClipMixer, CLIPS, type ClipName, CrossoverSteps, FROM_START, MIN_WEIGHT, type ObstacleSide, ONE_SHOT, RESTART_WEIGHT } from "./characterAnimation";
+import { ANIMATION_TUNING, chooseClips, type ClipTargets, ClipMixer, CLIPS, type ClipName, CrossoverSteps, FROM_START, MIN_WEIGHT, ONE_SHOT, RESTART_WEIGHT } from "./characterAnimation";
 import { groundUnderFall, turnDownhill } from "./fallStance";
-import { obstacleSide, restOnTube, stanceOnRail } from "./grindStance";
+import { HeadLook } from "./headLook";
+import { restOnTube, stanceOnRail } from "./grindStance";
 
 const GRIND_LEAN = 0.35; // inclinazione sul grind con equilibrio al limite (rad)
 const SETTLE_TIME = 0.28; // in quanto tempo il corpo si gira e si sposta agganciando o lasciando una curva (s)
@@ -48,10 +50,11 @@ export class CharacterView implements GameModule {
   /** Mezzi giri dell'ultimo volo (con segno), per l'atterraggio. */
   private spinLanded = 0;
   private readonly crossover = new CrossoverSteps();
+  private readonly look = new HeadLook();
   private ragdoll: Ragdoll | null = null;
-  /** La curva su cui sta e da che parte ha l'ostacolo: si decide all'aggancio. */
+  /** La curva su cui sta, e da che parte del corpo ha l'ostacolo. */
   private grind: GrindContact | null = null;
-  private obstacle: ObstacleSide = "right";
+  private obstacle: Side = "right";
   /** Quanto il corpo pende alla propria destra (rad). */
   private lean = 0;
   /** La caduta animata in corso: verso del corpo, pendenza e rialzo sulla superficie, e se ha toccato terra. */
@@ -90,6 +93,7 @@ export class CharacterView implements GameModule {
       this.settling.time = Number.POSITIVE_INFINITY;
       this.body.position.y = 0;
       this.lean = 0;
+      this.look.weight = 0;
     });
   }
 
@@ -119,6 +123,7 @@ export class CharacterView implements GameModule {
       this.avatar.followJoints();
       this.grind = null;
       this.lean = 0;
+      this.look.weight = 0;
       this.settling.time = Number.POSITIVE_INFINITY;
       return;
     }
@@ -131,6 +136,8 @@ export class CharacterView implements GameModule {
     this.placeRoot(grind, dt, s.state === "bailing" ? this.fallPlace(dt) : null);
     this.body.rotation.z = 0;
     this.animate(dt);
+    this.look.update(dt, s.watched, this.root);
+    if (this.look.weight > MIN_WEIGHT) this.avatar.look(this.look.gaze, this.look.weight);
     this.keepSkatesAboveGround(dt);
     this.leanBody(grind, dt);
   }
@@ -143,7 +150,8 @@ export class CharacterView implements GameModule {
       : (fall ?? { position: s.feet, ahead: s.heading });
     const right = Vector3.Cross(fall?.up ?? s.up, ahead).normalize();
     const rotation = Quaternion.RotationQuaternionFromAxis(right, Vector3.Cross(ahead, right).normalize(), ahead);
-    if (grind && grind !== this.grind) this.obstacle = obstacleSide(s.world, s.feet, right, s.up);
+    // in fakie la destra della marcia è la sinistra del corpo
+    if (grind) this.obstacle = s.fakie ? opposite(grind.obstacle) : grind.obstacle;
     if (grind) position.addInPlace(restOnTube(grind.rail, right, s.up, this.obstacle));
     if (grind !== this.grind || fall?.starting) {
       this.startSettling(position, rotation, dt);

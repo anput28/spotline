@@ -7,7 +7,8 @@ import { GrindCatalog } from "../tricks/catalog";
 import type { SkaterEvents } from "./events";
 import { Skater } from "./Skater";
 import { createDefaultTuning, type SkatingTuning } from "./tuning";
-import { DT, frame, run, spawn, TestWorld } from "./testSupport";
+import type { CollisionWorld } from "./collisionWorld";
+import { DT, frame, LedgeWorld, run, spawn, TestWorld } from "./testSupport";
 
 const RAIL_Y = 0.5;
 const metalRail = { name: "rail", surface: "metal", kind: "rail", points: [new Vector3(0, RAIL_Y, -3), new Vector3(0, RAIL_Y, 3)], closed: false };
@@ -20,14 +21,14 @@ function steadyTuning(): SkatingTuning {
   return tuning;
 }
 
-function setup(options: { tuning?: SkatingTuning; rail?: typeof metalRail; catalog?: GrindCatalog } = {}) {
+function setup(options: { tuning?: SkatingTuning; rail?: typeof metalRail; catalog?: GrindCatalog; world?: CollisionWorld } = {}) {
   const tuning = options.tuning ?? steadyTuning();
   const events = new EventBus<SkaterEvents>();
   const log: { type: string; payload: unknown }[] = [];
   events.on("skater:grind-start", (e) => log.push({ type: "start", payload: e }));
   events.on("skater:grind-end", (e) => log.push({ type: "end", payload: e }));
   events.on("skater:land", (e) => log.push({ type: "land", payload: e }));
-  const skater = new Skater(new TestWorld(), tuning, spawn, events, {
+  const skater = new Skater(options.world ?? new TestWorld(), tuning, spawn, events, {
     rails: new RailNetwork([options.rail ?? metalRail]),
     catalog: options.catalog,
   });
@@ -128,7 +129,7 @@ describe("grind Soul (ADR 0007)", () => {
     expect(skater.feet.y).toBeCloseTo(RAIL_Y, 3);
     expect(skater.feet.x).toBeCloseTo(0, 3);
     expect(Math.abs(skater.heading.z)).toBeCloseTo(1, 3);
-    expect(start(log)).toMatchObject({ trick: "Soul", base: "Soul", surface: "metal", fakie: false, alleyOop: false });
+    expect(start(log)).toMatchObject({ trick: "Soul", base: "Soul", surface: "metal", fakie: false, halfTurns: 0 });
   });
 
   it("senza il tasto ci passa sopra senza agganciarsi", () => {
@@ -220,28 +221,6 @@ describe("grind Soul (ADR 0007)", () => {
     expect(Math.sign(skater.position.x)).toBe(push); // marcia verso +z: la destra è +x
   });
 
-  it("arrivando all'indietro è Fakie", () => {
-    const { skater, log } = setup();
-    approach(skater, new Vector3(0, 0, 5), new Vector3(0, 0, -1));
-    skater.step(DT, frame({}, { soul: "pressed" }));
-    expect(start(log).trick).toBe("Fakie Soul");
-    expect(skater.fakie).toBe(true);
-  });
-
-  it("ruotando dal lato opposto all'ostacolo è Alley-oop", () => {
-    // In arrivo da sinistra (verso +x): girando a destra verso il rail è Soul,
-    // girando a sinistra (dal lato opposto) è Alley-oop Soul.
-    const frontside = setup();
-    approach(frontside.skater, new Vector3(1.5, 0, 5), new Vector3(0.5, 0, 0.87));
-    frontside.skater.step(DT, frame({}, { soul: "pressed" }));
-    expect(start(frontside.log).trick).toBe("Soul");
-
-    const alleyOop = setup();
-    approach(alleyOop.skater, new Vector3(1.5, 0, 5), new Vector3(-0.5, 0, 0.87));
-    alleyOop.skater.step(DT, frame({}, { soul: "pressed" }));
-    expect(start(alleyOop.log).trick).toBe("Alley-oop Soul");
-  });
-
   it("il tasto premuto appena prima di toccare terra vale ancora per il buffer", () => {
     const curb = { ...metalRail, points: [new Vector3(0, 0.05, -3), new Vector3(0, 0.05, 3)] };
     const late = setup({ rail: curb });
@@ -261,5 +240,160 @@ describe("grind Soul (ADR 0007)", () => {
     tooLate.skater.step(DT, frame());
     expect(tooLate.skater.state).toBe("rolling");
     expect(tooLate.skater.grindRequest).toBeNull();
+  });
+});
+
+describe("verso e nome, famiglia soul (ADR 0016)", () => {
+  const LEDGE_WIDTH = 0.8;
+  const edge = { ...metalRail, surface: "concrete", kind: "ledge", points: [new Vector3(0, RAIL_Y, -5), new Vector3(0, RAIL_Y, 40)] };
+  /** Un ledge lungo z con lo spigolo a x = 0 e il piano da un lato della marcia (che va verso +z: la destra è +x). */
+  const ledge = (side: "right" | "left") => new LedgeWorld(RAIL_Y, side === "right" ? 0 : -LEDGE_WIDTH, side === "right" ? LEDGE_WIDTH : 0);
+
+  /** Stacca lontano dallo spigolo, ruota in volo di `degrees` (positivi a destra) e ci cade sopra chiedendo il Soul. */
+  function spinInto({ world, fakie, degrees, x = 0, lateral = 0, rail = edge }: { world?: CollisionWorld; fakie: boolean; degrees: number; x?: number; lateral?: number; rail?: typeof edge }) {
+    const s = setup({ world, rail });
+    const { skater, tuning } = s;
+    tuning.spin.assistAngle = 0;
+    skater.heading = new Vector3(0, 0, fakie ? -1 : 1);
+    skater.fakie = fakie;
+    skater.velocity = new Vector3(lateral, 0, 5);
+    skater.position = new Vector3(x, RAIL_Y + 8, 0);
+    skater.state = "airborne";
+    const seconds = Math.abs(degrees) / tuning.air.spinSpeed;
+    const steps = Math.ceil(seconds / DT);
+    for (let i = 0; i < steps; i++) skater.step(DT, frame({ x: (Math.sign(degrees) * seconds) / (steps * DT) }));
+    skater.step(DT, frame({}, { soul: "pressed" }));
+    for (let i = 0; i < 240 && skater.state === "airborne"; i++) skater.step(DT, frame());
+    expect(skater.state).toBe("grinding");
+    return s;
+  }
+
+  // Con l'ostacolo a destra. A sinistra è tutto allo specchio: stesso nome ruotando dall'altra parte.
+  // In avanti, girando verso destra il petto passa davanti all'ostacolo; in fakie ci passa girando verso sinistra.
+  const ROWS = [
+    { fakie: false, degrees: 0, backward: false, trick: "Soul" },
+    { fakie: false, degrees: 180, backward: true, trick: "Alley-oop Soul" },
+    { fakie: false, degrees: -180, backward: true, trick: "Truespin Soul" },
+    { fakie: false, degrees: 360, backward: false, trick: "360 Soul" },
+    { fakie: false, degrees: -360, backward: false, trick: "360 Soul" },
+    { fakie: false, degrees: 540, backward: true, trick: "540 Alley-oop Soul" },
+    { fakie: false, degrees: -540, backward: true, trick: "540 Truespin Soul" },
+    { fakie: true, degrees: 0, backward: true, trick: "Zero Spin Soul" },
+    { fakie: true, degrees: -180, backward: false, trick: "Half Cab Soul" },
+    { fakie: true, degrees: 180, backward: false, trick: "Fakie Soul" },
+    { fakie: true, degrees: 360, backward: true, trick: "Full Cab Soul" },
+    { fakie: true, degrees: -360, backward: true, trick: "Full Cab Soul" },
+    { fakie: true, degrees: -540, backward: false, trick: "540 Half Cab Soul" },
+    { fakie: true, degrees: 540, backward: false, trick: "540 Fakie Soul" },
+  ];
+  const bothSides = ROWS.flatMap((row) => [
+    { ...row, side: "right" as const },
+    { ...row, side: "left" as const, degrees: -row.degrees },
+  ]);
+
+  it.each(bothSides)("ostacolo a $side, stacco in fakie $fakie, $degrees gradi: $trick", ({ side, fakie, degrees, backward, trick }) => {
+    const { skater, log } = spinInto({ world: ledge(side), fakie, degrees });
+    expect(start(log).trick).toBe(trick);
+    expect(skater.fakie).toBe(backward);
+    expect(skater.heading.z).toBeCloseTo(backward ? -1 : 1);
+  });
+
+  it.each([
+    { degrees: 180, trick: "Truespin Soul" },
+    { degrees: -180, trick: "Alley-oop Soul" },
+  ])("sullo spigolo lontano l'ostacolo è il piano già passato, non il lato verso cui si va ($degrees gradi: $trick)", ({ degrees, trick }) => {
+    // si arriva da sinistra, sorvolando il ledge che sta tra x = -0,8 e x = 0
+    const { skater, log } = spinInto({ world: ledge("left"), fakie: false, degrees, x: -0.6, lateral: 0.5 });
+    expect(skater.grind?.obstacle).toBe("left");
+    expect(start(log).trick).toBe(trick);
+  });
+
+  it.each([
+    { from: "sinistra", x: -0.6, lateral: 0.5, obstacle: "right", trick: "Alley-oop Soul" },
+    { from: "destra", x: 0.6, lateral: -0.5, obstacle: "left", trick: "Truespin Soul" },
+  ])("su un rail isolato vale il lato da cui si arriva: da $from ruotando a destra è $trick", ({ x, lateral, obstacle, trick }) => {
+    const { skater, log } = spinInto({ fakie: false, degrees: 180, x, lateral });
+    expect(skater.grind?.obstacle).toBe(obstacle);
+    expect(start(log).trick).toBe(trick);
+  });
+
+  it.each([
+    { degrees: 60, trick: "Soul" },
+    { degrees: 130, trick: "Alley-oop Soul" },
+    { degrees: 230, trick: "Alley-oop Soul" },
+    { degrees: 300, trick: "360 Soul" },
+  ])("comanda il verso dei pattini al contatto: a $degrees gradi la curva li raddrizza ed è $trick", ({ degrees, trick }) => {
+    expect(start(spinInto({ world: ledge("right"), fakie: false, degrees }).log).trick).toBe(trick);
+  });
+
+  it.each([50, -50])("arrivando in diagonale (%i gradi) senza ruotare resta un Soul", (angle) => {
+    const radians = (angle * Math.PI) / 180;
+    const { skater, log } = setup({ world: ledge("right"), rail: edge });
+    approach(skater, new Vector3(Math.sin(radians) * 5, -1, Math.cos(radians) * 5), new Vector3(Math.sin(radians), 0, Math.cos(radians)));
+    skater.step(DT, frame({}, { soul: "pressed" }));
+    expect(start(log)).toMatchObject({ trick: "Soul", halfTurns: 0 });
+  });
+
+  it.each([
+    { fakie: false, degrees: 180, backward: true },
+    { fakie: true, degrees: -180, backward: false },
+    { fakie: true, degrees: 0, backward: true },
+  ])("si esce nel verso in cui si grinda (stacco in fakie $fakie, $degrees gradi)", ({ fakie, degrees, backward }) => {
+    for (const exit of ["jump", "end"] as const) {
+      const rail = exit === "jump" ? edge : { ...edge, points: [edge.points[0], new Vector3(0, RAIL_Y, 8)] };
+      const { skater, log } = spinInto({ world: ledge("right"), fakie, degrees, rail });
+      if (exit === "jump") skater.step(DT, frame({}, { jump: "released" }));
+      for (let i = 0; i < 240 && (skater.state === "grinding" || skater.state === "airborne"); i++) skater.step(DT, frame());
+      expect(end(log).cause).toBe(exit);
+      expect(skater.state).toBe("rolling");
+      expect(skater.fakie).toBe(backward);
+      expect(log.find((e) => e.type === "land")?.payload).toMatchObject({ clean: true, halfTurns: 0 });
+    }
+  });
+
+  describe("sguardo mentre ruota", () => {
+    /** Se guarda l'ostacolo a metà dell'ultimo mezzo giro, quando il petto è di traverso. */
+    function watching(options: { side: "right" | "left"; fakie: boolean; degrees: number; height?: number; x?: number }) {
+      const s = setup({ world: ledge(options.side), rail: edge });
+      const { skater, tuning } = s;
+      skater.heading = new Vector3(0, 0, options.fakie ? -1 : 1);
+      skater.fakie = options.fakie;
+      skater.velocity = new Vector3(0, 0, 5);
+      skater.position = new Vector3(options.x ?? 0, RAIL_Y + (options.height ?? 8), 0);
+      skater.state = "airborne";
+      const middle = Math.abs(options.degrees) - 90;
+      run(skater, middle / tuning.air.spinSpeed, frame({ x: Math.sign(options.degrees) }));
+      return skater.watched;
+    }
+
+    it.each(bothSides.filter(({ degrees }) => Math.abs(degrees) === 180 || Math.abs(degrees) === 540))(
+      "ostacolo a $side, $trick ($degrees gradi, stacco in fakie $fakie)",
+      ({ side, fakie, degrees, trick }) => {
+        const watched = watching({ side, fakie, degrees });
+        if (/Alley-oop|Half Cab/.test(trick)) {
+          expect(watched).toMatchObject({ obstacle: side });
+          expect(watched!.point.y).toBeCloseTo(RAIL_Y);
+          expect(watched!.point.x).toBeCloseTo(0);
+        } else expect(watched).toBeNull();
+      },
+    );
+
+    it("non guarda un ostacolo su cui non sta arrivando, né se non ruota", () => {
+      expect(watching({ side: "right", fakie: false, degrees: 180, x: -2 })).toBeNull();
+      const { skater } = setup({ world: ledge("right"), rail: edge });
+      approach(skater, new Vector3(0, 0, 5));
+      run(skater, 0.1);
+      expect(skater.watched).toBeNull();
+    });
+
+    it("lasciando il grind con uno spin non guarda l'ostacolo da cui si allontana", () => {
+      const { skater } = spinInto({ world: ledge("right"), fakie: false, degrees: 0 });
+      skater.velocity.x = -2;
+      skater.step(DT, frame({}, { jump: "released" }));
+      skater.velocity.x = -2; // salta via verso il terreno
+      run(skater, 0.2, frame({ x: 1 }));
+      expect(skater.state).toBe("airborne");
+      expect(skater.watched).toBeNull();
+    });
   });
 });

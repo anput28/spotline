@@ -4,6 +4,7 @@ import { FAKIE_MIN_SPEED, STEEP_NORMAL_Y, WORLD_UP } from "../constants";
 import { applyFriction, sweep } from "../motor";
 import { checkLanding, countHalfTurns, DEG_TO_RAD, LANDING_MIN_SPEED, type LandingCheck, projectOnPlane, rotateAround, signedAngle, tiltToward } from "../skaterMath";
 import type { Skater } from "../Skater";
+import { watchObstacle } from "../watching";
 import { spinName } from "../../tricks/naming";
 import { tryStartGrind } from "./grinding";
 import type { SkaterStateBehavior } from "./types";
@@ -47,6 +48,7 @@ export const airborne: SkaterStateBehavior = {
     const landing = predictLanding(s);
     orientForLanding(s, dt, landing);
     if (landing) assistSpin(s, dt, side, landing);
+    s.watched = watchObstacle(s);
     if (tryStartGrind(s, dt)) return;
     sweep(s, s.velocity.scale(dt), (hit) => land(s, hit));
   },

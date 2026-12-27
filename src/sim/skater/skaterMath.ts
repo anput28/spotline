@@ -113,6 +113,15 @@ export function countHalfTurns(spin: number, tolerance: number): number {
   return count === 0 ? 0 : Math.sign(spin) * count;
 }
 
+/**
+ * Il numero di mezzi giri più vicino a una rotazione, tra quelli dispari o tra quelli pari.
+ * @param rotation radianti, positiva a destra
+ */
+export function nearestHalfTurns(rotation: number, odd: boolean): number {
+  const shift = odd ? 1 : 0;
+  return 2 * Math.round((rotation / Math.PI - shift) / 2) + shift;
+}
+
 export type LandingOutcome = "forward" | "fakie" | "bail";
 
 export interface LandingCheck {

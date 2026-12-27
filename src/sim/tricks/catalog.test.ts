@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { directionOf, GrindCatalog, loadGrindCatalog, validateGrindCatalog } from "./catalog";
-import { grindName } from "./naming";
 
 describe("catalogo dei grind", () => {
   it("riconosce le 8 direzioni dello stick e il neutro", () => {
@@ -29,10 +28,5 @@ describe("catalogo dei grind", () => {
     expect(validateGrindCatalog({ grinds: [soul, { ...soul, id: "copia" }] })).toHaveLength(1);
     expect(validateGrindCatalog({ grinds: [{ ...soul, family: "boh", page: 3 }] })).toHaveLength(2);
     expect(validateGrindCatalog({})).toHaveLength(1);
-  });
-
-  it("compone il nome con le varianti", () => {
-    expect(grindName("Soul", { fakie: false, alleyOop: false })).toBe("Soul");
-    expect(grindName("Soul", { fakie: true, alleyOop: true })).toBe("Fakie Alley-oop Soul");
   });
 });

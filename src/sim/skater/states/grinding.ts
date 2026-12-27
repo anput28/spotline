@@ -1,11 +1,12 @@
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Balance } from "../../grind/balance";
+import { obstacleSide, type Side } from "../../grind/obstacle";
 import type { PreparedRail, RailQuery } from "../../grind/rails";
-import { grindName } from "../../tricks/naming";
+import { seesObstacle, soulGrindName } from "../../tricks/naming";
 import { WORLD_UP } from "../constants";
 import type { GrindEndCause } from "../events";
 import type { Skater } from "../Skater";
-import { projectOnPlane } from "../skaterMath";
+import { nearestHalfTurns, signedAngle } from "../skaterMath";
 import type { SkaterStateBehavior } from "./types";
 
 /** Si aggancia solo arrivando dall'alto o quasi: piedi al massimo così sotto la curva (m). */
@@ -23,9 +24,9 @@ export interface GrindContact {
   /** Velocità lungo la curva (m/s), con segno: positiva nel verso crescente di `s`. */
   speed: number;
   readonly balance: Balance;
-  /** Direzione del petto, di traverso alla curva (per la vista: posizione Soul). */
-  readonly facing: Vector3;
-  /** Nome completo a schermo, es. "Fakie Alley-oop Soul". */
+  /** Lato dell'ostacolo rispetto alla marcia, cercato all'aggancio: vale per il nome e per la posa (ADR 0016). */
+  readonly obstacle: Side;
+  /** Nome completo a schermo, es. "Alley-oop Soul". */
   readonly trick: string;
   time: number;
   distance: number;
@@ -82,6 +83,11 @@ export const grinding: SkaterStateBehavior = {
   },
 };
 
+/** Se da una curva abbastanza vicina ci si può agganciare: dall'alto o quasi, e con abbastanza velocità lungo la curva. */
+export function canSnap(s: Skater, query: RailQuery, feet: Vector3, velocity: Vector3): boolean {
+  return feet.y >= query.point.y - SNAP_BELOW_TOLERANCE && Math.abs(Vector3.Dot(velocity, query.tangent)) >= s.tuning.grind.minSpeed;
+}
+
 /**
  * Prova ad agganciare lo skater a una curva di grind, se il giocatore l'ha chiesto e una
  * curva è abbastanza vicina (ADR 0007).
@@ -93,24 +99,28 @@ export function tryStartGrind(s: Skater, dt: number): boolean {
   const definition = s.catalog.find(request.family, request.direction, request.page);
   if (!definition) return false;
 
-  const { snapDistance, minSpeed } = s.tuning.grind;
+  const { snapDistance } = s.tuning.grind;
   const feet = s.feet;
   const query =
     s.rails.nearest(feet, snapDistance) ?? s.rails.nearest(feet.add(s.velocity.scale(dt)), snapDistance);
-  if (!query || feet.y < query.point.y - SNAP_BELOW_TOLERANCE) return false;
+  if (!query || !canSnap(s, query, feet, s.velocity)) return false;
   const along = Vector3.Dot(s.velocity, query.tangent);
-  if (Math.abs(along) < minSpeed) return false;
 
   const travel = query.tangent.scale(Math.sign(along));
   const fakie = s.speed > 0.5 ? Vector3.Dot(s.heading, travel) < 0 : s.fakie;
-  const { facing, alleyOop } = soulStance(s, query, travel);
+  const up = railUp(query.tangent);
+  const obstacle = obstacleSide(s.world, { edge: query.point, travel, up, feet, velocity: s.velocity, fakie });
+  // il verso dei pattini al contatto comanda: la curva completa la rotazione, quindi conta il mezzo giro coerente più vicino
+  const rotation = s.airSpin + signedAngle(s.heading, fakie ? travel.negate() : travel, up);
+  const halfTurns = nearestHalfTurns(rotation, s.takeoffFakie !== fakie);
+  const sighted = seesObstacle(halfTurns, fakie, obstacle);
   const contact: GrindContact = {
     rail: query.rail,
     s: query.s,
     speed: along,
     balance: new Balance(s.random, s.tuning.balance.entryKick),
-    facing,
-    trick: grindName(definition.name, { fakie, alleyOop }),
+    obstacle,
+    trick: soulGrindName(definition.name, { takeoffFakie: s.takeoffFakie, halfTurns, sighted }),
     time: 0,
     distance: 0,
   };
@@ -121,30 +131,8 @@ export function tryStartGrind(s: Skater, dt: number): boolean {
   s.jumpCharge = 0;
   placeOnRail(s, query, along, fakie);
   s.setState("grinding");
-  s.events.emit("skater:grind-start", { trick: contact.trick, base: definition.name, surface: query.rail.surface, fakie, alleyOop });
+  s.events.emit("skater:grind-start", { trick: contact.trick, base: definition.name, surface: query.rail.surface, fakie, halfTurns, sighted });
   return true;
-}
-
-/**
- * Posizione Soul: corpo di traverso alla curva, rivolto dal lato più vicino a dove guardavano
- * i pattini. È alley-oop se la rotazione complessiva (spin in aria + ultimo aggiustamento)
- * va nel verso opposto all'ostacolo.
- */
-function soulStance(s: Skater, query: RailQuery, travel: Vector3): { facing: Vector3; alleyOop: boolean } {
-  const up = railUp(query.tangent);
-  const across = Vector3.Cross(up, travel).normalize(); // a destra della marcia
-  const heading = projectOnPlane(s.heading, up);
-  const facing = Vector3.Dot(heading, across) >= 0 ? across : across.negate();
-
-  // Lato dell'ostacolo rispetto alla marcia: da dove arrivava la velocità di traverso
-  const lateral = Vector3.Dot(s.velocity, across);
-  const obstacleSide = Math.abs(lateral) > 0.1 ? Math.sign(lateral) : 0;
-
-  // Rotazione complessiva: spin in aria più l'aggiustamento fino alla posizione Soul
-  const adjust = Math.atan2(Vector3.Dot(Vector3.Cross(heading, facing), up), Vector3.Dot(heading, facing));
-  const rotation = s.airSpin + adjust;
-  const alleyOop = obstacleSide !== 0 && Math.sign(rotation) !== obstacleSide;
-  return { facing, alleyOop };
 }
 
 /**
@@ -157,7 +145,7 @@ export function travelRight(s: Skater, c: GrindContact): Vector3 {
 }
 
 /** Asse verticale sulla curva: perpendicolare alla curva, verso l'alto (anche sui rail inclinati). */
-function railUp(tangent: Vector3): Vector3 {
+export function railUp(tangent: Vector3): Vector3 {
   const up = WORLD_UP.subtract(tangent.scale(Vector3.Dot(WORLD_UP, tangent)));
   return up.length() > 1e-6 ? up.normalize() : WORLD_UP.clone();
 }
