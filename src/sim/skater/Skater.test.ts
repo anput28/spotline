@@ -44,6 +44,18 @@ describe("Skater", () => {
     expect(skater.drive.kind).toBe("none");
   });
 
+  it("dice quanto in fretta si sta girando a terra (per le animazioni)", () => {
+    const tuning = createDefaultTuning();
+    const skater = new Skater(new TestWorld(), tuning, spawn);
+    run(skater, 0.2, frame({ x: 1 }));
+    expect(skater.speed).toBeCloseTo(0);
+    expect(skater.turning).toBeCloseTo((tuning.movement.turnRateSlow * Math.PI) / 180);
+    run(skater, 0.1, frame({ x: -0.5 }));
+    expect(skater.turning).toBeCloseTo((-0.5 * tuning.movement.turnRateSlow * Math.PI) / 180);
+    run(skater, 0.1, frame({}));
+    expect(skater.turning).toBe(0);
+  });
+
   it("da fermo spinge in fakie e torna in avanti con il comando opposto", () => {
     const skater = new Skater(new TestWorld(), createDefaultTuning(), spawn);
     run(skater, 1, frame({ y: -1 }));

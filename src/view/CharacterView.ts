@@ -215,6 +215,7 @@ export class CharacterView implements GameModule {
       speed: s.speed,
       maxPushSpeed: s.tuning.movement.maxPushSpeed,
       drive: s.drive,
+      turning: s.turning,
       jumpCharge: s.jumpChargeRatio,
       spinCharge: s.spinCharge,
       spinRate: s.spinRate,

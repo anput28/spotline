@@ -83,6 +83,63 @@ describe.each<ClipName>(["idle", "push", "push_fakie", "brake", "brake_fakie"])(
   });
 });
 
+describe.each([
+  { clip: "turn_left", side: 1, inside: "l", outside: "r" },
+  { clip: "turn_right", side: -1, inside: "r", outside: "l" },
+] as const)("Angelo pubblicato, $clip", ({ clip, side, inside, outside }) => {
+  const frames = framesOf(published, clip);
+  const down = (frame: Frame, foot: "l" | "r") => frame.skate(foot)[1] < 0.003;
+  /** Un punto visto da terra: nel gioco intanto tutto il corpo gira. */
+  const onGround = ([x, , z]: number[], i: number) => {
+    const angle = (side * ANIMATION_TUNING.turnStepRate * i) / 30;
+    return [x * Math.cos(angle) + z * Math.sin(angle), 0, z * Math.cos(angle) - x * Math.sin(angle)] as const;
+  };
+
+  it("si ripete senza scatti: dove ricomincia non cambia velocità più che nel resto del passo", () => {
+    const last = frames.length - 1;
+    const change = (bone: string, i: number, j: number) => distance(step(frames[i - 1], frames[i], bone), step(frames[j], frames[j + 1], bone));
+    for (const bone of ["head", "pelvis", "hand_l", "hand_r", "foot_l", "foot_r"]) {
+      expect(distance(frames[0].bone(bone), frames[last].bone(bone)), bone).toBeLessThan(0.001);
+      const within = frames.slice(1, last).map((_, i) => change(bone, i + 1, i + 1));
+      expect(change(bone, last, 0), bone).toBeLessThan(Math.max(0.012, 1.1 * Math.max(...within)));
+    }
+  });
+
+  it("i pattini si alzano uno per volta, prima quello interno, e nessuno affonda", () => {
+    expect(frames[0].skate(inside)[1]).toBeGreaterThan(0.03);
+    for (const frame of frames) {
+      expect(down(frame, "l") || down(frame, "r")).toBe(true);
+      expect(Math.min(frame.skate("l")[1], frame.skate("r")[1])).toBeGreaterThan(-0.004);
+    }
+    for (const foot of [inside, outside]) expect(Math.max(...frames.map((frame) => frame.skate(foot)[1]))).toBeGreaterThan(0.04);
+  });
+
+  it("il pattino in appoggio resta fermo a terra mentre il corpo gira", () => {
+    for (const foot of ["l", "r"] as const) {
+      const planted = frames.slice(1).flatMap((frame, i) => (down(frames[i], foot) && down(frame, foot) ? [i] : []));
+      expect(planted.length).toBeGreaterThan(5);
+      for (const i of planted) {
+        const [before, after] = [frames[i].skateSurface(foot), frames[i + 1].skateSurface(foot)];
+        // due punti lontani: così si vede anche se il pattino gira su sé stesso
+        for (const k of [0, before.length - 1]) expect(distance(onGround(before[k], i), onGround(after[k], i + 1)), `fotogramma ${i}`).toBeLessThan(0.004);
+      }
+    }
+  });
+
+  it("i pattini non si toccano", () => {
+    // un punto per ogni cubetto di un centimetro e mezzo: basta per la distanza e il confronto resta veloce
+    const sparse = (points: number[][]) => [...new Map(points.map((p) => [p.map((x) => Math.round(x / 0.015)).join(), p])).values()];
+    let nearest = Number.POSITIVE_INFINITY;
+    for (const frame of frames) {
+      const right = sparse(frame.skateSurface("r"));
+      for (const [x, y, z] of sparse(frame.skateSurface("l"))) {
+        for (const [a, b, c] of right) nearest = Math.min(nearest, (x - a) ** 2 + (y - b) ** 2 + (z - c) ** 2);
+      }
+    }
+    expect(Math.sqrt(nearest)).toBeGreaterThan(0.02);
+  });
+});
+
 describe.each(["", "_fakie"])("Angelo pubblicato, salto%s", (stance) => {
   const clip = (name: string) => framesOf(published, `${name}${stance}`);
   const lowest = (frame: Frame) => Math.min(frame.skate("l")[1], frame.skate("r")[1]);

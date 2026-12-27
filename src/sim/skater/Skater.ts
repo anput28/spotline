@@ -79,6 +79,8 @@ export class Skater implements GameModule {
    * ADR 0012): spinta nel verso di marcia, frenata con il comando opposto, o niente.
    */
   drive: SkaterDrive = { kind: "none", amount: 0 };
+  /** Velocità con cui si gira a terra in questo passo (rad/s, positiva a destra; per le animazioni). */
+  turning = 0;
   /** Carica del salto accumulata (s). */
   jumpCharge = 0;
   /** Normale della superficie su cui si trova (valida in rolling). */
@@ -186,6 +188,7 @@ export class Skater implements GameModule {
 
   step(dt: number, input: InputFrame): void {
     this.drive = NO_DRIVE;
+    this.turning = 0;
     this.readGrindRequest(input);
     this.current.step(this, dt, input);
     if (this.position.y < KILL_Y) this.respawn();

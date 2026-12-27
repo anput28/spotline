@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chooseClips, ClipMixer, type SkaterSnapshot } from "./characterAnimation";
+import { ANIMATION_TUNING, chooseClips, ClipMixer, type SkaterSnapshot } from "./characterAnimation";
 
 const base: SkaterSnapshot = {
   state: "rolling",
@@ -7,6 +7,7 @@ const base: SkaterSnapshot = {
   speed: 0,
   maxPushSpeed: 8,
   drive: { kind: "none", amount: 0 },
+  turning: 0,
   jumpCharge: 0,
   spinCharge: 0,
   spinRate: 0,
@@ -23,6 +24,36 @@ describe("animazioni del personaggio", () => {
     expect(chooseClips({ ...base, speed: 2 }).weights).toEqual({ glide_slow: 0.75, glide_fast: 0.25 });
     expect(chooseClips({ ...base, speed: 8 }).weights).toEqual({ glide_fast: 1 });
     expect(chooseClips({ ...base, speed: 3, fakie: true }).weights).toEqual({ glide_fakie: 1 });
+  });
+
+  describe("girarsi da fermo", () => {
+    const FULL = 3; // rad/s, circa la velocità di rotazione da fermo
+
+    it("fa dei passi dalla parte in cui gira", () => {
+      expect(chooseClips({ ...base, turning: -FULL }).weights).toEqual({ turn_left: 1 });
+      expect(chooseClips({ ...base, turning: FULL }).weights).toEqual({ turn_right: 1 });
+    });
+
+    it("i passi seguono la velocità di rotazione, e girando piano sono appena accennati", () => {
+      const rate = ANIMATION_TUNING.turnStepRate;
+      expect(chooseClips({ ...base, turning: rate }).speeds.turn_right).toBeCloseTo(1);
+      expect(chooseClips({ ...base, turning: -rate / 2 }).speeds.turn_left).toBeCloseTo(0.5);
+      const slow = chooseClips({ ...base, turning: 0.2 }).weights;
+      expect(slow.turn_right).toBeLessThan(0.5);
+      expect(slow.turn_right! + slow.idle!).toBeCloseTo(1);
+    });
+
+    it("smettendo di girare i pattini si posano, senza finire il passo a vuoto", () => {
+      const { weights, speeds } = chooseClips(base);
+      expect(weights).toEqual({ idle: 1 });
+      expect(speeds).toMatchObject({ turn_left: 0, turn_right: 0 });
+    });
+
+    it("chi si muove, spinge o carica il salto curva con le animazioni di sempre", () => {
+      expect(chooseClips({ ...base, turning: FULL, speed: 2 }).weights).not.toHaveProperty("turn_right");
+      expect(chooseClips({ ...base, turning: FULL, drive: { kind: "push", amount: 1 } }).weights).toEqual({ push: 1 });
+      expect(chooseClips({ ...base, turning: FULL, jumpCharge: 1 }).weights).toMatchObject({ turn_right: 0, jump_charge: 1 });
+    });
   });
 
   it("la spinta accelera con la velocità", () => {

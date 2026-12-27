@@ -11,6 +11,8 @@ import type { SkaterStateName } from "../sim/skater/states/types";
  */
 export const CLIPS = [
   "idle",
+  "turn_left",
+  "turn_right",
   "glide_slow",
   "glide_fast",
   "glide_fakie",
@@ -75,7 +77,7 @@ export const MIN_WEIGHT = 1e-3;
  * subito, mentre si vede ancora (sopra RESTART_WEIGHT), continua da dov'era: ripartire darebbe uno scatto.
  */
 export const RESTART_WEIGHT = 0.02;
-export const FROM_START: ReadonlySet<ClipName> = new Set(["push", "push_fakie", "bail_knees", "bail_back", "bail_grind", "bail_grind_mirror"]);
+export const FROM_START: ReadonlySet<ClipName> = new Set(["turn_left", "turn_right", "push", "push_fakie", "bail_knees", "bail_back", "bail_grind", "bail_grind_mirror"]);
 
 /** Quello che serve per scegliere le animazioni: letto dalla simulazione. */
 export interface SkaterSnapshot {
@@ -84,6 +86,8 @@ export interface SkaterSnapshot {
   speed: number;
   maxPushSpeed: number;
   drive: SkaterDrive;
+  /** Velocità con cui si gira a terra (rad/s, positiva a destra). */
+  turning: number;
   /** Carica del salto da 0 a 1. */
   jumpCharge: number;
   /** Carica dello spin da -1 (a sinistra) a 1 (a destra). */
@@ -116,6 +120,10 @@ export const ANIMATION_TUNING = {
   fallFade: 0.14,
   /** Sotto questa velocità sta fermo (m/s). */
   idleSpeed: 0.5,
+  /** Velocità di rotazione dei passi da fermo: è quella per cui è fatta l'animazione, 105 gradi in 0,6 s (nico_catalogo.py), così i pattini non scivolano (rad/s). */
+  turnStepRate: (175 * Math.PI) / 180,
+  /** Girando da fermo più piano di così i passi sono solo accennati (rad/s). */
+  turnFullRate: 1,
   /** Velocità della spinta a bassa e ad alta velocità. */
   pushSlow: 0.8,
   pushFast: 1.35,
@@ -205,7 +213,13 @@ export function chooseClips(s: SkaterSnapshot, t = ANIMATION_TUNING): ClipTarget
   } else {
     // a terra senza spingere: fermo, oppure scorre (rilassato piano, raccolto veloce)
     const rest: Partial<Record<ClipName, number>> = {};
-    if (s.speed < t.idleSpeed) rest.idle = 1;
+    if (s.speed < t.idleSpeed) {
+      const stepping = clamp01(Math.abs(s.turning) / t.turnFullRate);
+      if (stepping < 1) rest.idle = 1 - stepping;
+      if (stepping > 0) rest[s.turning < 0 ? "turn_left" : "turn_right"] = stepping;
+      // quando smette di girare il passo si ferma, e sfumando il pattino si posa
+      speeds.turn_left = speeds.turn_right = Math.abs(s.turning) / t.turnStepRate;
+    }
     else if (s.fakie) rest.glide_fakie = 1;
     else {
       const fast = s.maxPushSpeed > 0 ? clamp01(s.speed / s.maxPushSpeed) : 0;

@@ -24,7 +24,8 @@ export const rolling: SkaterStateBehavior = {
     // così lo stick a destra porta sempre a destra la direzione di marcia.
     // Mentre si carica il salto lo stick prepara lo spin, e si curva molto meno.
     if (input.move.x !== 0) {
-      s.heading = rotateAround(s.heading, n, input.move.x * (input.buttons.jump.down ? spin.chargeTurn : 1) * turnRate(s.speed, movement) * dt);
+      s.turning = input.move.x * (input.buttons.jump.down ? spin.chargeTurn : 1) * turnRate(s.speed, movement);
+      s.heading = rotateAround(s.heading, n, s.turning * dt);
     }
 
     pushOrBrake(s, dt, input.move.y);

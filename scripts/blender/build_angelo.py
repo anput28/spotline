@@ -31,7 +31,7 @@ N.MACRO.update(age=0.45, muscle=0.45, weight=0.36, height=0.5, proportions=0.7)
 HEAD_SCALE = 1.14
 
 # le animazioni che il gioco usa (CLIPS in src/view/characterAnimation.ts): se ne manca una, `npm run assets` la segnala
-CLIPS = {"idle", "glide_slow", "glide_fast", "glide_fakie", "push", "push_fakie", "brake", "brake_fakie", "jump_charge",
+CLIPS = {"idle", "turn_left", "turn_right", "glide_slow", "glide_fast", "glide_fakie", "push", "push_fakie", "brake", "brake_fakie", "jump_charge",
          "jump_charge_fakie", "jump_takeoff", "jump_takeoff_fakie", "air", "air_fakie", "land_impact", "land_impact_fakie",
          "land_recover", "land_recover_fakie", "spin_windup", "spin_windup_fakie", "spin_windup_mirror", "spin_windup_mirror_fakie",
          "spin_rotate", "spin_rotate_fakie", "spin_rotate_mirror", "spin_rotate_mirror_fakie", "spin_land", "spin_land_mirror",

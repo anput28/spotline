@@ -194,6 +194,9 @@ const SEQUENCES: Sequence[] = (() => {
   const hops = [{ hold: free, seconds: 0.3 }, ...short, ...short, ...short];
   return [
     { name: "fermo", at: start(0), phases: [{ hold: free, seconds: 9 }], from: 1, every: 7 / 8 },
+    ...[{ name: "giro-sinistra", side: "ArrowLeft" }, { name: "giro-destra", side: "ArrowRight" }].map(({ name, side }) => ({
+      name, at: `${behind(0.12, 1)} ${start(0)}`, phases: [{ hold: free, seconds: 0.4 }, { hold: [side], seconds: 1 }, { hold: free, seconds: 1 }], from: 0.38, every: 0.15, gameCamera: true,
+    })),
     { name: "spinta", at: start(4), phases: [{ hold: push, seconds: 2.5 }], from: 0.7, every: 0.15 },
     { name: "spinta-fakie", at: startFakie(4), phases: [{ hold: back, seconds: 2.5 }], from: 0.7, every: 0.17, fakie: true },
     { name: "frenata", at: start(6), phases: [{ hold: free, seconds: 0.5 }, { hold: back, seconds: 0.85 }], from: 0.45, every: 0.1 },

@@ -129,6 +129,43 @@ def build(arm, ns):
     make_action(arm, "turn_around", [(0, stand), (8, turn(-10, 1)), (18, turn(70, 0.6)), (28, turn(150, 0.2)),
                                      (38, turn(180, 0))])
 
+    # turn_left, turn_right: si gira da fermo a passetti, un pattino per volta, prima quello interno. Nel gioco intanto il
+    # corpo gira di STEP_TURN gradi a ciclo: il pattino in appoggio va al contrario della stessa quantità, così sta fermo a terra.
+    STEP_FRAMES, STEP_TURN, STANCE = 18, 105, 0.6  # 175 gradi al secondo: turnStepRate in src/view/characterAnimation.ts
+
+    def stepping(t, side):
+        """t: parte del ciclo (0-1); side: 1 gira a sinistra, -1 a destra."""
+        reach = STEP_TURN * STANCE / 2
+
+        def foot(phase):
+            """Gradi rispetto alla posizione da fermo (positivi verso dove gira) e quanto è alzato (0-1)."""
+            phase %= 1
+            if phase < STANCE:
+                return reach - STEP_TURN * phase, 0.0
+            u, slope = (phase - STANCE) / (1 - STANCE), -STEP_TURN * (1 - STANCE)  # stacca e posa alla velocità del terreno
+            eased = u * u * (3 - 2 * u)
+            return reach * (2 * eased - 1) + slope * u * (1 - u) * (1 - 2 * u), math.sin(math.pi * u) ** 2
+
+        middle = (1 + STANCE) / 2  # il pattino a mezz'aria
+        inside, outside = foot(middle + t), foot(middle + t + 0.5)
+        left, right = (inside, outside) if side > 0 else (outside, inside)
+        out = {}
+        for name, (angle, lift) in (("foot_ik.L", left), ("foot_ik.R", right)):
+            pose = turned(stand, side * angle)[name]
+            x, y, z = pose["loc"]
+            _, _, yaw = pose["rot"]
+            out[name] = {"loc": (x, y, z + 0.07 * lift), "rot": (-6 * lift, 0, yaw)}
+        # il peso va sul pattino in appoggio; busto e testa guidano la rotazione, le braccia bilanciano
+        w = side * math.cos(2 * math.pi * t)
+        late = side * math.cos(2 * math.pi * t - 0.7)
+        body = merge(hips(-0.032 * w, 0.0, -0.085 - 0.012 * math.cos(4 * math.pi * t), 4, 2.5 * w, 4 * side), back(8, 5, -5, -8),
+                     {"upper_arm.L": (-10 + 9 * late, 38, 0), "upper_arm.R": (-10 - 9 * late, -38, 0),
+                      "forearm.L": (-34, 0, 0), "forearm.R": (-34, 0, 0)})
+        return merge(add(merge(stand, body), {"spine": (0, -1.5 * w, 4 * side), "chest": (0, -1.0 * w, 8 * side),
+                                               "neck": (0, 0, 8 * side), "head": (0, 0, 10 * side)}), out)
+    for name, side in (("turn_left", 1), ("turn_right", -1)):
+        make_action(arm, name, [(f, stepping(f / STEP_FRAMES, side)) for f in range(STEP_FRAMES)], STEP_FRAMES, flow=True)
+
     # carve: curva in appoggio. Ginocchia verso l'interno, pattini sullo spigolo, bacino spostato dentro,
     # spalle girate nella curva; braccio interno basso dietro, esterno avanti. Il corpo non si inclina tutto.
     def carve_left(b):

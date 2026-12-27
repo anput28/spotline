@@ -34,6 +34,7 @@ Come si producono le animazioni, comuni a tutti i personaggi, lo dice l'ADR 0013
 | 6 | `push_fakie` | ciclo | Spinta all'indietro a "C", guardando oltre la spalla. | come la spinta |
 | 7 | `push_fakie_start` | una volta, poi ciclo | Spinta in fakie da fermo: prima si gira a guardare dietro, poi parte. | da fermo |
 | 8 | `turn_around` | una volta | Giro di 180 gradi sul posto, da fermo. | **comando da definire** |
+| 8b | `turn_left`, `turn_right` | ciclo | Si gira da fermo a passetti: un pattino resta in appoggio, l'altro si alza e va avanti nella curva (Angelo, 2026-12-27). | sinistra o destra da fermo, al ritmo della rotazione |
 | 9 | `brake`, `brake_fakie` | fusione | Frenate a T, in avanti e in fakie: il piede trascinato di traverso dietro (o davanti, in fakie) al piede che porta il peso. | secondo quanto è premuto il comando |
 | 10 | `carve_left`, `carve_right`, `carve_fakie_left`, `carve_fakie_right` | fusione | Curva in appoggio: inclinazione e ginocchia piegate che crescono con la stretta della curva. | secondo la curva |
 | 11 | `crossover_left`, `crossover_right` | ciclo | Incroci: nelle curve strette e veloci il piede esterno passa sopra quello interno e spinge. | curva stretta e veloce |
