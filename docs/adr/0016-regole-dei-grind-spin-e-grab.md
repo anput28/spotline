@@ -60,7 +60,7 @@ Una direzione senza trick (D e diagonali) dà quello neutro.
 
 ### Lato dell'ostacolo
 
-È il lato dove c'è il **piano dell'ostacolo**: il cemento del ledge o il deck dietro il coping. Vale sia per i nomi sia per le pose. Prima i nomi lo deducevano da dove si arrivava, e agganciando lo spigolo lontano di un ledge contraddicevano l'animazione. Un rail isolato, che oggi c'è solo nel park di prova, usa il lato da cui si arriva: chi ci arriva da sinistra ha l'ostacolo a destra.
+È il lato dove c'è il **piano dell'ostacolo**: il cemento del ledge o il deck dietro il coping. Vale sia per i nomi sia per le pose. Prima i nomi lo deducevano da dove si arrivava, e agganciando lo spigolo lontano di un ledge contraddicevano l'animazione. Un rail isolato, che oggi c'è solo nel park di prova, usa il lato da cui si arriva: chi ci arriva da sinistra ha l'ostacolo a destra. Arrivandoci dritti sopra vale la destra del corpo.
 
 La simulazione lo cerca una volta, all'aggancio (`src/sim/grind/obstacle.ts`), e la vista usa quel risultato.
 
@@ -82,7 +82,7 @@ Contano tre cose: il verso allo **stacco** (avanti o fakie), la **rotazione** in
 | Fakie | 360 | all'indietro | Full Cab Soul |
 
 - **Guardando o alla cieca** (precisazione di Angelo): conta se durante la rotazione lo skater vede l'ostacolo, non se gira a sinistra o a destra. Il gioco lo ricava dall'ultimo mezzo giro prima del contatto: se il petto passa davanti all'ostacolo lo vede. La testa segue la stessa regola.
-- **Sguardo mentre ruota** (ticket #15): quando la traiettoria porta su una curva di grind, spalle e testa si girano verso l'ostacolo nel mezzo giro in cui il petto ci passa davanti; alla cieca resta lo sguardo dello spin. Non serve aver già chiesto il grind.
+- **Sguardo mentre ruota** (ticket #15): quando la traiettoria porta su una curva di grind, spalle e testa si girano verso l'ostacolo nel mezzo giro in cui il petto ci passa davanti; alla cieca resta lo sguardo dello spin. I mezzi giri si contano come nel nome, quindi sguardo e nome non si contraddicono. Non serve aver già chiesto il grind.
 - **Rotazione non finita** (ticket #15): agganciando una curva i pattini si raddrizzano nel verso più vicino, e il nome segue quel verso. A 150 gradi si grinda all'indietro, quindi è un Alley-oop o un Truespin, anche se atterrando non sarebbe un 180.
 - Con il 540 i gradi vanno davanti: "540 Alley-oop Soul", "540 Half Cab Soul".
 - "Fakie Soul" per il 180 alla cieca è una scelta nostra: Book of Grinds non gli dà un nome.
@@ -152,6 +152,6 @@ Aiuto allo spin, carica, tolleranza del grab e instabilità per livello si regol
 ## Conseguenze
 
 - Cambia la memoria delle mani di chi ha già provato il gioco: WASD non muove più lo skater.
-- La simulazione deve ricordare il verso allo stacco e conoscere il piano dell'ostacolo, che oggi cerca solo la vista.
+- La simulazione deve ricordare il verso allo stacco e conoscere il piano dell'ostacolo, che prima cercava solo la vista.
 - Cambiano anche i nomi del Soul già fatto. Le sue pose all'indietro si riusano per Alley-oop, Truespin, Zero Spin e Full Cab.
 - Alcune tastiere non leggono tre o quattro tasti insieme: i nuovi comandi vanno provati su quella di Angelo.

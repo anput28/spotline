@@ -353,13 +353,13 @@ describe("verso e nome, famiglia soul (ADR 0016)", () => {
 
   describe("sguardo mentre ruota", () => {
     /** Se guarda l'ostacolo a metà dell'ultimo mezzo giro, quando il petto è di traverso. */
-    function watching(options: { side: "right" | "left"; fakie: boolean; degrees: number; height?: number; x?: number }) {
+    function watching(options: { side: "right" | "left"; fakie: boolean; degrees: number; x?: number }) {
       const s = setup({ world: ledge(options.side), rail: edge });
       const { skater, tuning } = s;
       skater.heading = new Vector3(0, 0, options.fakie ? -1 : 1);
       skater.fakie = options.fakie;
       skater.velocity = new Vector3(0, 0, 5);
-      skater.position = new Vector3(options.x ?? 0, RAIL_Y + (options.height ?? 8), 0);
+      skater.position = new Vector3(options.x ?? 0, RAIL_Y + 8, 0);
       skater.state = "airborne";
       const middle = Math.abs(options.degrees) - 90;
       run(skater, middle / tuning.air.spinSpeed, frame({ x: Math.sign(options.degrees) }));
@@ -377,6 +377,37 @@ describe("verso e nome, famiglia soul (ADR 0016)", () => {
         } else expect(watched).toBeNull();
       },
     );
+
+    // in diagonale (gradi, positivi verso l'ostacolo) i pattini partono già girati: contano i mezzi giri rispetto alla curva, come nel nome
+    it.each([
+      { degrees: -240, diagonal: 0, trick: "Truespin Soul", watches: false },
+      { degrees: 240, diagonal: 0, trick: "Alley-oop Soul", watches: true },
+      { degrees: -270, diagonal: 60, trick: "Truespin Soul", watches: false },
+      { degrees: 150, diagonal: 60, trick: "Alley-oop Soul", watches: true },
+      { degrees: 400, diagonal: 60, trick: "540 Alley-oop Soul", watches: true },
+    ])("fino al contatto lo sguardo resta d'accordo con il nome ($degrees gradi, diagonale $diagonal: $trick)", ({ degrees, diagonal, trick, watches }) => {
+      const { skater, tuning, log } = setup({ world: ledge("right"), rail: edge });
+      tuning.spin.assistAngle = 0;
+      const radians = (diagonal * Math.PI) / 180;
+      skater.heading = new Vector3(Math.sin(radians), 0, Math.cos(radians));
+      skater.velocity = skater.heading.scale(5);
+      skater.position = new Vector3(0, RAIL_Y + 8, 0);
+      skater.state = "airborne";
+      const seconds = Math.abs(degrees) / tuning.air.spinSpeed;
+      const steps = Math.ceil(seconds / DT);
+      const flight = Math.sqrt((2 * 8) / skater.gravityAcceleration);
+      skater.position.x = -skater.velocity.x * flight; // arriva sullo spigolo
+      for (let i = 0; i < steps; i++) skater.step(DT, frame({ x: (Math.sign(degrees) * seconds) / (steps * DT) }));
+      skater.step(DT, frame({}, { soul: "pressed" }));
+      const seen: boolean[] = [];
+      while (skater.state === "airborne") {
+        seen.push(skater.watched !== null);
+        skater.step(DT, frame());
+      }
+      expect(start(log).trick).toBe(trick);
+      expect(seen.length).toBeGreaterThan(5);
+      expect(new Set(seen)).toEqual(new Set([watches]));
+    });
 
     it("non guarda un ostacolo su cui non sta arrivando, né se non ruota", () => {
       expect(watching({ side: "right", fakie: false, degrees: 180, x: -2 })).toBeNull();

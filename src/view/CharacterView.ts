@@ -54,7 +54,7 @@ export class CharacterView implements GameModule {
   private ragdoll: Ragdoll | null = null;
   /** La curva su cui sta, e da che parte del corpo ha l'ostacolo. */
   private grind: GrindContact | null = null;
-  private obstacle: Side = "right";
+  private bodyObstacle: Side = "right";
   /** Quanto il corpo pende alla propria destra (rad). */
   private lean = 0;
   /** La caduta animata in corso: verso del corpo, pendenza e rialzo sulla superficie, e se ha toccato terra. */
@@ -151,8 +151,8 @@ export class CharacterView implements GameModule {
     const right = Vector3.Cross(fall?.up ?? s.up, ahead).normalize();
     const rotation = Quaternion.RotationQuaternionFromAxis(right, Vector3.Cross(ahead, right).normalize(), ahead);
     // in fakie la destra della marcia è la sinistra del corpo
-    if (grind) this.obstacle = s.fakie ? opposite(grind.obstacle) : grind.obstacle;
-    if (grind) position.addInPlace(restOnTube(grind.rail, right, s.up, this.obstacle));
+    if (grind) this.bodyObstacle = s.fakie ? opposite(grind.obstacle) : grind.obstacle;
+    if (grind) position.addInPlace(restOnTube(grind.rail, right, s.up, this.bodyObstacle));
     if (grind !== this.grind || fall?.starting) {
       this.startSettling(position, rotation, dt);
       this.grind = grind;
@@ -241,7 +241,7 @@ export class CharacterView implements GameModule {
       spinLanded: this.spinLanded,
       sinceJump: this.sinceJump,
       sinceLanding: this.sinceLanding,
-      obstacle: this.obstacle,
+      obstacle: this.bodyObstacle,
       fall: s.fall,
     });
   }

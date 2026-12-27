@@ -1,7 +1,7 @@
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { CollisionWorld } from "../skater/collisionWorld";
 
-/** Un lato, guardando nel verso di marcia. */
+/** Un lato. Nella simulazione è rispetto alla marcia, nelle pose rispetto al corpo: in fakie è il contrario (`opposite`). */
 export type Side = "left" | "right";
 
 export function opposite(side: Side): Side {
