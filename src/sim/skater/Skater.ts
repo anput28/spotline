@@ -36,7 +36,7 @@ export interface SkaterGrindSetup {
   random?: () => number;
 }
 
-/** Richiesta di grind del giocatore: famiglia, direzione e pagina al momento del tasto. */
+/** Richiesta di grind del giocatore: la direzione si corregge finché il tasto è premuto (ADR 0016). */
 export interface GrindRequest {
   family: GrindFamily;
   direction: Direction;
@@ -181,12 +181,20 @@ export class Skater implements GameModule {
     if (this.position.y < KILL_Y) this.respawn();
   }
 
-  /** Il tasto di una famiglia di grind registra la richiesta con la direzione dello stick. */
+  /**
+   * Il tasto di una famiglia di grind registra la richiesta (vale l'ultimo premuto); finché resta
+   * giù la direzione del trick si può dare o correggere. Tornare al neutro non la cancella: chi
+   * lascia insieme direzione e tasto non lo fa mai nello stesso istante.
+   */
   private readGrindRequest(input: InputFrame): void {
     if (this.state === "grinding") return;
-    const family: GrindFamily | null = input.buttons.soul.pressed ? "soul" : input.buttons.groove.pressed ? "groove" : null;
-    if (!family) return;
-    this.grindRequest = { family, direction: directionOf(input.move), page: input.buttons.page2.down ? 2 : 1 };
+    const { buttons } = input;
+    const family: GrindFamily | null = buttons.soul.pressed ? "soul" : buttons.groove.pressed ? "groove" : null;
+    if (family) this.grindRequest = { family, direction: "neutral", page: buttons.page2.down ? 2 : 1 };
+    const request = this.grindRequest;
+    if (!request || !buttons[request.family].down) return;
+    const direction = directionOf(input.trick);
+    if (direction !== "neutral") request.direction = direction;
   }
 
   // --- Transizioni comuni a più stati ----------------------------------------

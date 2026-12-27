@@ -1,5 +1,5 @@
 /**
- * Tasti di servizio (debug, parametri, ricomincia): registrati in un solo posto, così
+ * Tasti di servizio (debug, parametri): registrati in un solo posto, così
  * l'aiuto a schermo si costruisce da qui e due moduli non usano per sbaglio lo stesso tasto.
  * Non sono azioni di gioco: quelle passano dalle azioni astratte (core/actions.ts).
  */
@@ -23,6 +23,6 @@ export class ServiceKeys {
 
   /** Righe di aiuto per l'HUD, es. "F3: debug livello". */
   get help(): string[] {
-    return [...this.keys].map(([code, { label }]) => `${code.replace(/^Key/, "")}: ${label}`);
+    return [...this.keys].map(([code, { label }]) => `${code}: ${label}`);
   }
 }

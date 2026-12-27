@@ -1,12 +1,13 @@
-import { BUTTON_ACTIONS, type RawInput, emptyRawInput } from "../../core/actions";
-import { KEYBOARD_BUTTONS, KEYBOARD_MOVE } from "./bindings";
+import { BUTTON_ACTIONS, type RawInput, type Vec2, emptyRawInput } from "../../core/actions";
+import { KEYBOARD_BUTTONS, KEYBOARD_MOVE, KEYBOARD_TRICK } from "./bindings";
 
 /** Sorgente di input da tastiera: tiene traccia dei tasti premuti tramite gli eventi del browser. */
 export class KeyboardSource {
   private readonly pressed = new Set<string>();
   private readonly gameCodes = new Set<string>([
     ...Object.values(KEYBOARD_BUTTONS).flat(),
-    ...Object.values(KEYBOARD_MOVE).flat(),
+    ...Object.values(KEYBOARD_MOVE),
+    ...Object.values(KEYBOARD_TRICK),
   ]);
 
   constructor(target: Window = window) {
@@ -19,16 +20,17 @@ export class KeyboardSource {
     target.addEventListener("blur", () => this.pressed.clear());
   }
 
-  private any(codes: readonly string[]): boolean {
-    return codes.some((c) => this.pressed.has(c));
+  private direction(keys: typeof KEYBOARD_MOVE | typeof KEYBOARD_TRICK): Vec2 {
+    const held = (code: string) => Number(this.pressed.has(code));
+    return { x: held(keys.right) - held(keys.left), y: held(keys.up) - held(keys.down) };
   }
 
   sample(): RawInput {
     const input = emptyRawInput();
-    input.move.x = Number(this.any(KEYBOARD_MOVE.right)) - Number(this.any(KEYBOARD_MOVE.left));
-    input.move.y = Number(this.any(KEYBOARD_MOVE.up)) - Number(this.any(KEYBOARD_MOVE.down));
+    input.move = this.direction(KEYBOARD_MOVE);
+    input.trick = this.direction(KEYBOARD_TRICK);
     for (const action of BUTTON_ACTIONS) {
-      input.buttons[action] = this.any(KEYBOARD_BUTTONS[action]);
+      input.buttons[action] = KEYBOARD_BUTTONS[action].some((code) => this.pressed.has(code));
     }
     return input;
   }

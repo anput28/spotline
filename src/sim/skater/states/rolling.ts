@@ -78,6 +78,7 @@ function chargeAndJump(s: Skater, dt: number, input: InputFrame): boolean {
   }
   if (input.buttons.jump.released || s.pendingJump) {
     s.pendingJump = false;
+    s.grindRequest = null; // la richiesta vale per un volo solo (ADR 0016)
     s.jump(s.groundNormal);
     return true;
   }

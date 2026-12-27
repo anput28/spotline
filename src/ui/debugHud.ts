@@ -1,5 +1,5 @@
 import type { Engine } from "@babylonjs/core/Engines/engine";
-import { BUTTON_ACTIONS } from "../core/actions";
+import { BUTTON_ACTIONS, type Vec2 } from "../core/actions";
 import type { GameModule } from "../core/module";
 import type { InputManager } from "../platform/input/InputManager";
 import type { ServiceKeys } from "../platform/input/serviceKeys";
@@ -9,6 +9,8 @@ export type HudLines = () => string[];
 
 /** Ogni quanto si aggiorna il testo (s). */
 const REFRESH = 0.1;
+
+const axes = (v: Vec2) => `x ${v.x.toFixed(2)}  y ${v.y.toFixed(2)}`;
 
 /**
  * HUD testuale di sviluppo: FPS, righe dei moduli (stato dello skater, ultimo evento…),
@@ -41,7 +43,8 @@ export class DebugHud implements GameModule {
       `FPS ${this.engine.getFps().toFixed(0)}`,
       ...this.sections.flatMap((lines) => lines()),
       `Gamepad: ${this.input.gamepad.activeId ?? "nessuno"}`,
-      `Direzione: x ${frame.move.x.toFixed(2)}  y ${frame.move.y.toFixed(2)}`,
+      `Movimento: ${axes(frame.move)}`,
+      `Direzione del trick: ${axes(frame.trick)}`,
       `Pulsanti: ${held.length ? held.join(", ") : "-"}`,
       this.serviceKeys.help.join("   "),
     ].join("\n");

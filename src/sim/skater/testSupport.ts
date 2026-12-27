@@ -53,14 +53,18 @@ export class SlopeWorld implements CollisionWorld {
   }
 }
 
-export function frame(move: { x?: number; y?: number } = {}, buttons: Partial<Record<ButtonAction, "down" | "pressed" | "released">> = {}): InputFrame {
+export function frame(
+  move: { x?: number; y?: number } = {},
+  buttons: Partial<Record<ButtonAction, "down" | "pressed" | "released">> = {},
+  trick: { x?: number; y?: number } = {},
+): InputFrame {
   const state = Object.fromEntries(
     BUTTON_ACTIONS.map((a) => {
       const b = buttons[a];
       return [a, { down: b === "down" || b === "pressed", pressed: b === "pressed", released: b === "released" }];
     }),
   ) as InputFrame["buttons"];
-  return { move: { x: move.x ?? 0, y: move.y ?? 0 }, buttons: state };
+  return { move: { x: move.x ?? 0, y: move.y ?? 0 }, trick: { x: trick.x ?? 0, y: trick.y ?? 0 }, buttons: state };
 }
 
 export const DT = 1 / 60;

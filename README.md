@@ -28,20 +28,18 @@ Il deploy su GitHub Pages avviene in automatico a ogni push su `main` o `alterna
 
 | Azione | Tastiera | Gamepad |
 |---|---|---|
-| Spinta in avanti / in fakie (il comando opposto frena) | W / S, frecce | Stick sinistro / croce direzionale |
-| Curve a terra, spin in aria | A / D, frecce | Stick sinistro / croce direzionale |
-| Salto (tieni premuto per caricarlo) | Spazio | A / Croce |
-| Grind Soul (in aria vicino a rail, ledge o coping; A / D tengono l'equilibrio, salto per uscire) | V | X / Quadrato |
-| Famiglia groove | K | B / Cerchio |
-| Grab | I | Y / Triangolo |
-| Pagina 2 | Shift | RB / R1 |
-| Stile | L | LB / L1 |
-| Ricomincia dall'ultimo punto sicuro | R | |
+| Spinta in avanti / in fakie (il comando opposto frena) | ↑ / ↓ | Stick sinistro / croce direzionale |
+| Curve a terra, spin in aria, equilibrio sul grind | ← / → | Stick sinistro / croce direzionale |
+| Direzione del trick, insieme al tasto Soul, Groove o Grab | W A S D | Stick destro |
+| Salto (tieni premuto per caricarlo; sul grind, per uscire) | Spazio | A / Croce oppure LT / L2 |
+| Soul (in aria vicino a rail, ledge o coping) | Q | RB / R1 |
+| Groove (ancora senza trick) | E | RT / R2 |
+| Grab (ancora senza trick) | F | LB / L1 |
 | Inspector (solo sviluppo) | F2 | |
 | Debug livello: collisioni, linee di grind, partenza | F3 | |
 | Parametri di pattinata, grind, superfici e camera (anche nella versione pubblicata) | F4 | |
 
-Lo schema completo è in [docs/input-system.md](docs/input-system.md).
+Per ora l'unico grind è il Soul, qualunque sia la direzione. Le regole sono nell'[ADR 0016](docs/adr/0016-regole-dei-grind-spin-e-grab.md), lo schema completo è in [docs/input-system.md](docs/input-system.md).
 
 ## Pipeline degli asset
 

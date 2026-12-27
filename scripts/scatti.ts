@@ -98,19 +98,19 @@ function place(x: number, y: number, z: number, dx: number, dz: number, speed: n
 const PLACES: Record<string, Place> = {
   tombstoned: {
     shots: [
-      { name: "1-ingresso", at: place(0, 0, -19, 0, -1, 3), hold: ["KeyW"], wait: 1.1 },
+      { name: "1-ingresso", at: place(0, 0, -19, 0, -1, 3), hold: ["ArrowUp"], wait: 1.1 },
       { name: "2-funbox", at: place(6.6, 0, -20, 0, -1, 5), hold: [], wait: 0.9 },
-      { name: "3-ritorno", at: place(-1.5, 0, -45, 0.12, 1, 4), hold: ["KeyW"], wait: 1.3 },
-      { name: "4-soul", at: place(11.95, 1.25, -30, 0, -1, 6), hold: [], tap: "KeyV", wait: 0.5 },
+      { name: "3-ritorno", at: place(-1.5, 0, -45, 0.12, 1, 4), hold: ["ArrowUp"], wait: 1.3 },
+      { name: "4-soul", at: place(11.95, 1.25, -30, 0, -1, 6), hold: [], tap: "KeyQ", wait: 0.5 },
     ],
     runs: [place(0, 0, -19, 0, -1, 4), place(-1.5, 0, -45, 0.05, 1, 4)],
   },
   "test-park": {
     shots: [
-      { name: "1-quarter", at: place(0, 0, 9, 0, -1, 3), hold: ["KeyW"], wait: 0.8 },
-      { name: "2-rail", at: place(-3.5, 0, 9, 0, -1, 3), hold: ["KeyW"], wait: 0.8 },
-      { name: "3-ledge", at: place(3.5, 0, 9, 0, -1, 3), hold: ["KeyW"], wait: 0.8 },
-      { name: "4-ritorno", at: place(0, 0, -5, 0, 1, 3), hold: ["KeyW"], wait: 0.8 },
+      { name: "1-quarter", at: place(0, 0, 9, 0, -1, 3), hold: ["ArrowUp"], wait: 0.8 },
+      { name: "2-rail", at: place(-3.5, 0, 9, 0, -1, 3), hold: ["ArrowUp"], wait: 0.8 },
+      { name: "3-ledge", at: place(3.5, 0, 9, 0, -1, 3), hold: ["ArrowUp"], wait: 0.8 },
+      { name: "4-ritorno", at: place(0, 0, -5, 0, 1, 3), hold: ["ArrowUp"], wait: 0.8 },
     ],
     runs: [place(0, 0, 9, 0, -1, 3), place(0, 0, -5, 0, 1, 3)],
   },
@@ -139,15 +139,15 @@ const PORTRAITS: { shot: Shot; views: View[] }[] = (() => {
   const portraits: { shot: Shot; views: View[] }[] = [
     { shot: { name: "sole", at: place(...SUN, -0.8, -0.6, 0), hold: [], wait: 0.7 }, views: [...bust, ...hands, ...skates, ...full] },
     { shot: { name: "ombra", at: place(...SHADE, 0, -1, 0), hold: [], wait: 0.7 }, views: [...bust, ...skates, ...full] },
-    pose("spinta-1", 4, ["KeyW"], 0.75),
-    pose("spinta-2", 4, ["KeyW"], 1.05),
+    pose("spinta-1", 4, ["ArrowUp"], 0.75),
+    pose("spinta-2", 4, ["ArrowUp"], 1.05),
     pose("veloce", 7, [], 0.6),
-    pose("frenata", 7, ["KeyS"], 0.4),
-    pose("fakie", 0, ["KeyS"], 1.6),
+    pose("frenata", 7, ["ArrowDown"], 0.4),
+    pose("fakie", 0, ["ArrowDown"], 1.6),
     pose("carica", 3, ["Space"], 0.8),
     pose("volo", 4, [], 0.3, "Space"),
     pose("atterraggio", 4, [], 0.72, "Space"),
-    { shot: { name: "soul", at: place(11.95, 1.25, -30, 0, -1, 6), hold: [], tap: "KeyV", wait: 0.6 }, views: full },
+    { shot: { name: "soul", at: place(11.95, 1.25, -30, 0, -1, 6), hold: [], tap: "KeyQ", wait: 0.6 }, views: full },
     {
       shot: { name: "braccia-in-alto", at: place(...SUN, 0.12, 1, 0), hold: [], wait: 0.7, bend: { upperarm_l: [0, 0, -115], upperarm_r: [0, 0, 115] } },
       views: full,
@@ -171,19 +171,19 @@ const FRAMES = 9; // immagini per sequenza
 const SEQUENCES: Sequence[] = (() => {
   const start = (speed: number) => place(...SUN, 0.12, 1, speed);
   const startFakie = (speed: number) => place(...SUN, -0.12, -1, -speed); // stesso percorso, girato di spalle
-  const [push, back, free, jump] = [["KeyW"], ["KeyS"], [], ["Space"]];
+  const [push, back, free, jump] = [["ArrowUp"], ["ArrowDown"], [], ["Space"]];
   // un salto caricato al massimo: stacca a 0,8 s e tocca terra a circa 1,65 s
   const high = [{ hold: free, seconds: 0.3 }, { hold: jump, seconds: 0.5 }, { hold: free, seconds: 1.7 }];
   const short = [{ hold: jump, seconds: 0.1 }, { hold: free, seconds: 0.5 }];
   // sul ledge squadrato: aggancio subito, uscita con salto dopo circa un secondo; "sinistra" è l'altro spigolo
   const onLedge = (x: number, side: 1 | -1) => `${place(x, 1.95, -32, 0, -side, side * 5)} game.skater.state = "airborne";`;
   const onCoping = `${place(9, 2.85, -11, 0, 1, 4)} game.skater.state = "airborne";`;
-  const soul = [{ hold: ["KeyV"], seconds: 0.1 }, { hold: free, seconds: 0.75 }, { hold: jump, seconds: 0.25 }, { hold: free, seconds: 0.9 }];
+  const soul = [{ hold: ["KeyQ"], seconds: 0.1 }, { hold: free, seconds: 0.75 }, { hold: jump, seconds: 0.25 }, { hold: free, seconds: 0.9 }];
   // un salto con una rotazione (540 gradi al secondo) che finisce di traverso; la camera si mette alle spalle prima di partire
-  const spin = (degrees: number) => [{ hold: ["KeyW"], seconds: 0.8 }, { hold: ["KeyW", "Space"], seconds: 0.5 }, { hold: ["KeyD"], seconds: degrees / 540 }, { hold: free, seconds: 3 }];
+  const spin = (degrees: number) => [{ hold: ["ArrowUp"], seconds: 0.8 }, { hold: ["ArrowUp", "Space"], seconds: 0.5 }, { hold: ["ArrowRight"], seconds: degrees / 540 }, { hold: free, seconds: 3 }];
   const behind = (dx: number, dz: number) => `${place(...SUN, dx, dz, 3)} advance(8);`;
   // nel grind si tiene premuto un lato finché si perde l'equilibrio
-  const lean = (side: string) => [{ hold: ["KeyV"], seconds: 0.1 }, { hold: free, seconds: 0.4 }, { hold: [side], seconds: 2.2 }];
+  const lean = (side: string) => [{ hold: ["KeyQ"], seconds: 0.1 }, { hold: free, seconds: 0.4 }, { hold: [side], seconds: 2.2 }];
   const fall = { from: 2.0, every: 0.12, fall: true };
   const slip = { from: 1.25, every: 0.12, fall: true };
   const hops = [{ hold: free, seconds: 0.3 }, ...short, ...short, ...short];
@@ -215,19 +215,19 @@ const SEQUENCES: Sequence[] = (() => {
       { name, at: place(x, 0, z, 0, -1, 6), phases: spin(80), ...fall },
       { name: `${name}-fakie`, at: place(x, 0, z, 0, -1, 6), phases: spin(110), ...fall, fakie: true },
     ]),
-    { name: "caduta-grind-fuori", at: `${behind(0, -1)} ${onLedge(14.95, 1)}`, phases: lean("KeyA"), ...slip },
-    { name: "caduta-grind-dentro", at: `${behind(0, -1)} ${onLedge(14.95, 1)}`, phases: lean("KeyD"), ...slip, from: 0.85 },
-    { name: "caduta-grind-fakie", at: `${behind(0, 1)} ${onLedge(14.95, -1)}`, phases: lean("KeyA"), ...slip, fakie: true },
-    { name: "caduta-coping", at: `${behind(0, 1)} ${onCoping}`, phases: lean("KeyA"), ...slip },
-    { name: "caduta-coping-destra", at: `${behind(0, 1)} ${onCoping}`, phases: lean("KeyD"), ...slip, from: 0.85 },
-    { name: "caduta-rail", at: "onRail();", phases: lean("KeyA"), ...slip, location: "test-park" },
-    { name: "caduta-rail-destra", at: "onRail();", phases: lean("KeyD"), ...slip, from: 0.75, location: "test-park" },
+    { name: "caduta-grind-fuori", at: `${behind(0, -1)} ${onLedge(14.95, 1)}`, phases: lean("ArrowLeft"), ...slip },
+    { name: "caduta-grind-dentro", at: `${behind(0, -1)} ${onLedge(14.95, 1)}`, phases: lean("ArrowRight"), ...slip, from: 0.85 },
+    { name: "caduta-grind-fakie", at: `${behind(0, 1)} ${onLedge(14.95, -1)}`, phases: lean("ArrowLeft"), ...slip, fakie: true },
+    { name: "caduta-coping", at: `${behind(0, 1)} ${onCoping}`, phases: lean("ArrowLeft"), ...slip },
+    { name: "caduta-coping-destra", at: `${behind(0, 1)} ${onCoping}`, phases: lean("ArrowRight"), ...slip, from: 0.85 },
+    { name: "caduta-rail", at: "onRail();", phases: lean("ArrowLeft"), ...slip, location: "test-park" },
+    { name: "caduta-rail-destra", at: "onRail();", phases: lean("ArrowRight"), ...slip, from: 0.75, location: "test-park" },
     { name: "urto-in-volo", at: `${behind(0, 1)} ${place(0, 1.2, -3, 0, 1, 7)} game.skater.state = "airborne";`, phases: [{ hold: free, seconds: 2 }], ...fall, from: 0.2 },
   ];
 })();
 
 /** I grind di cui fare il foglio: per aggiungerne uno bastano il nome e i tasti che lo chiedono. */
-const GRINDS: { name: string; keys: string[] }[] = [{ name: "soul", keys: ["KeyV"] }];
+const GRINDS: { name: string; keys: string[] }[] = [{ name: "soul", keys: ["KeyQ"] }];
 
 /** Le viste del foglio di un grind: angolo dalla marcia (gradi, 90 = da destra, dalla parte dell'ostacolo). */
 const GRIND_VIEWS: View[] = [
@@ -543,9 +543,9 @@ async function fps(page: Page, runs: readonly string[]): Promise<unknown> {
     return gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER); })()`);
   const size = await page.js(`(() => { const e = game.scene.getEngine(); return e.getRenderWidth() + "x" + e.getRenderHeight(); })()`);
   const run = (at: string, seconds: number) =>
-    page.js(`(async () => { ${at} ${key("keydown", "KeyW")} const times = []; const start = performance.now(); let last = start;
+    page.js(`(async () => { ${at} ${key("keydown", "ArrowUp")} const times = []; const start = performance.now(); let last = start;
       while (last < start + ${seconds * 1000}) { await new Promise((r) => game.scene.onAfterRenderObservable.addOnce(r)); const now = performance.now(); times.push(now - last); last = now; }
-      ${key("keyup", "KeyW")} return times; })()`) as Promise<number[]>;
+      ${key("keyup", "ArrowUp")} return times; })()`) as Promise<number[]>;
   await run(runs[0], 1);
   const times: number[] = [];
   const lost: string[] = [];

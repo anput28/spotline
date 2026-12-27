@@ -14,7 +14,10 @@ export interface Vec2 {
 
 /** Lettura grezza di una singola sorgente in un istante. */
 export interface RawInput {
+  /** Movimento, spin ed equilibrio. */
   move: Vec2;
+  /** Direzione che sceglie il trick, insieme al tasto della famiglia (ADR 0016). */
+  trick: Vec2;
   buttons: Record<ButtonAction, boolean>;
 }
 
@@ -31,12 +34,14 @@ export interface ButtonState {
 /** Ciò che la logica di gioco legge a ogni passo. */
 export interface InputFrame {
   move: Vec2;
+  trick: Vec2;
   buttons: Record<ButtonAction, ButtonState>;
 }
 
 export function emptyRawInput(): RawInput {
   return {
     move: { x: 0, y: 0 },
+    trick: { x: 0, y: 0 },
     buttons: Object.fromEntries(BUTTON_ACTIONS.map((a) => [a, false])) as Record<ButtonAction, boolean>,
   };
 }

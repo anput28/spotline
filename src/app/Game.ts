@@ -119,7 +119,6 @@ export class Game {
     const tuningPanel = new TuningPanel(tuningSets);
     serviceKeys.register("F3", "debug livello", () => (levelDebug.visible = !levelDebug.visible));
     serviceKeys.register("F4", "parametri", () => tuningPanel.toggle());
-    serviceKeys.register("KeyR", "ricomincia", () => skater.respawn());
     if (import.meta.env.DEV) {
       serviceKeys.register("F2", "Inspector", async () => {
         const { ShowInspector } = await import("@babylonjs/inspector");

@@ -1,5 +1,5 @@
 import { BUTTON_ACTIONS, type RawInput, type Vec2, emptyRawInput } from "../../core/actions";
-import { GAMEPAD_BUTTONS, GAMEPAD_DEADZONE, GAMEPAD_DPAD, GAMEPAD_STICK_AXES } from "./bindings";
+import { GAMEPAD_BUTTONS, GAMEPAD_DEADZONE, GAMEPAD_DPAD, GAMEPAD_MOVE_AXES, GAMEPAD_TRICK_AXES } from "./bindings";
 
 /** Zona morta radiale: sotto la soglia lo stick vale zero, sopra viene riscalato da 0 a 1. */
 export function applyRadialDeadzone(v: Vec2, deadzone: number): Vec2 {
@@ -22,15 +22,15 @@ export class GamepadSource {
 
     const pressed = (i: number) => pad.buttons[i]?.pressed ?? false;
     // Sull'asse Y del gamepad "su" è negativo: lo invertiamo (avanti = +y).
-    const stick = applyRadialDeadzone(
-      { x: pad.axes[GAMEPAD_STICK_AXES.x] ?? 0, y: -(pad.axes[GAMEPAD_STICK_AXES.y] ?? 0) },
-      GAMEPAD_DEADZONE,
-    );
+    const readStick = (axes: { x: number; y: number }) =>
+      applyRadialDeadzone({ x: pad.axes[axes.x] ?? 0, y: -(pad.axes[axes.y] ?? 0) }, GAMEPAD_DEADZONE);
+    const stick = readStick(GAMEPAD_MOVE_AXES);
     const dpad = {
       x: Number(pressed(GAMEPAD_DPAD.right)) - Number(pressed(GAMEPAD_DPAD.left)),
       y: Number(pressed(GAMEPAD_DPAD.up)) - Number(pressed(GAMEPAD_DPAD.down)),
     };
     input.move = Math.hypot(dpad.x, dpad.y) > Math.hypot(stick.x, stick.y) ? dpad : stick;
+    input.trick = readStick(GAMEPAD_TRICK_AXES);
 
     for (const action of BUTTON_ACTIONS) {
       input.buttons[action] = GAMEPAD_BUTTONS[action].some(pressed);

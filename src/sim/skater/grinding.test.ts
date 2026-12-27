@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
+import type { InputFrame } from "../../core/actions";
 import { EventBus } from "../../core/events";
 import { RailNetwork } from "../grind/rails";
+import { GrindCatalog } from "../tricks/catalog";
 import type { SkaterEvents } from "./events";
 import { Skater } from "./Skater";
 import { createDefaultTuning, type SkatingTuning } from "./tuning";
@@ -18,14 +20,17 @@ function steadyTuning(): SkatingTuning {
   return tuning;
 }
 
-function setup(options: { tuning?: SkatingTuning; rail?: typeof metalRail } = {}) {
+function setup(options: { tuning?: SkatingTuning; rail?: typeof metalRail; catalog?: GrindCatalog } = {}) {
   const tuning = options.tuning ?? steadyTuning();
   const events = new EventBus<SkaterEvents>();
   const log: { type: string; payload: unknown }[] = [];
   events.on("skater:grind-start", (e) => log.push({ type: "start", payload: e }));
   events.on("skater:grind-end", (e) => log.push({ type: "end", payload: e }));
   events.on("skater:land", (e) => log.push({ type: "land", payload: e }));
-  const skater = new Skater(new TestWorld(), tuning, spawn, events, { rails: new RailNetwork([options.rail ?? metalRail]) });
+  const skater = new Skater(new TestWorld(), tuning, spawn, events, {
+    rails: new RailNetwork([options.rail ?? metalRail]),
+    catalog: options.catalog,
+  });
   return { skater, tuning, log };
 }
 
@@ -39,6 +44,80 @@ function approach(skater: Skater, velocity: Vector3, heading = new Vector3(0, 0,
 
 const start = (log: { type: string; payload: unknown }[]) => log.find((e) => e.type === "start")?.payload as SkaterEvents["skater:grind-start"];
 const end = (log: { type: string; payload: unknown }[]) => log.find((e) => e.type === "end")?.payload as SkaterEvents["skater:grind-end"];
+
+/** Catalogo di prova con più trick per famiglia: quello del gioco per ora ha solo il Soul. */
+const CATALOG = new GrindCatalog([
+  { id: "soul", name: "Soul", family: "soul", direction: "neutral", page: 1 },
+  { id: "makio", name: "Makio", family: "soul", direction: "up", page: 1 },
+  { id: "acid", name: "Acid", family: "soul", direction: "left", page: 1 },
+  { id: "groove", name: "Groove", family: "groove", direction: "neutral", page: 1 },
+]);
+const [W, A, D] = [{ y: 1 }, { x: -1 }, { x: 1 }];
+
+describe("scelta del trick (ADR 0016)", () => {
+  /** Esegue un passo per ogni input lontano dal rail, poi arriva sul rail: restituisce il grind agganciato. */
+  function choose(inputs: InputFrame[], after: InputFrame = frame()): string | undefined {
+    const { skater, log } = setup({ catalog: CATALOG });
+    approach(skater, new Vector3(0, 0, 5));
+    skater.position.y += 1;
+    for (const input of inputs) skater.step(DT, input);
+    expect(skater.state).toBe("airborne");
+    approach(skater, new Vector3(0, -1, 5));
+    skater.step(DT, after);
+    return start(log)?.base;
+  }
+
+  it("il grind lo sceglie la direzione del trick, non il movimento", () => {
+    expect(choose([frame({ x: -1 }, { soul: "pressed" }, W)])).toBe("Makio");
+    expect(choose([frame({ y: 1 }, { soul: "pressed" })])).toBe("Soul");
+  });
+
+  it("la direzione del trick non fa ruotare lo skater", () => {
+    const { skater } = setup();
+    approach(skater, new Vector3(0, 0, 5));
+    run(skater, 0.1, frame({}, {}, A));
+    expect(skater.heading.x).toBeCloseTo(0, 5);
+  });
+
+  it("si può dare o correggere finché il tasto è premuto, fino all'aggancio", () => {
+    expect(choose([frame({}, { soul: "pressed" }), frame({}, { soul: "down" }, W)])).toBe("Makio");
+    expect(choose([frame({}, { soul: "pressed" }, W), frame({}, { soul: "down" }, A)])).toBe("Acid");
+    expect(choose([frame({}, { soul: "pressed" })], frame({}, { soul: "down" }, A))).toBe("Acid");
+  });
+
+  it("dopo il rilascio del tasto resta l'ultima", () => {
+    expect(choose([frame({}, { soul: "pressed" }, W), frame({}, { soul: "released" }, A), frame({}, {}, A)])).toBe("Makio");
+  });
+
+  it("lasciare la direzione un attimo prima del tasto non la cancella", () => {
+    expect(choose([frame({}, { soul: "pressed" }, W), frame({}, { soul: "down" }), frame({}, { soul: "released" })])).toBe("Makio");
+  });
+
+  it("nello stesso volo vale l'ultimo tasto premuto, anche con il primo ancora giù", () => {
+    expect(choose([frame({}, { groove: "pressed" }), frame({}, { groove: "down", soul: "pressed" }, W)])).toBe("Makio");
+    expect(choose([frame({}, { soul: "pressed" }, W), frame({}, { soul: "down", groove: "pressed" }), frame({}, { soul: "down" }, A)])).toBe("Groove");
+  });
+
+  it("la richiesta vale per un volo solo: un nuovo salto appena atterrati la azzera", () => {
+    const { skater, log } = setup();
+    skater.state = "airborne";
+    skater.position = new Vector3(5, 0.3, 0); // lontano dal rail
+    skater.velocity = new Vector3(0, -1, 5);
+    skater.step(DT, frame({}, { soul: "pressed" }));
+    skater.step(DT, frame({}, { jump: "released" })); // nel buffer: riparte appena tocca terra
+    run(skater, 0.3);
+    expect(skater.state).toBe("airborne");
+    expect(skater.velocity.y).toBeGreaterThan(0);
+    approach(skater, new Vector3(0, -1, 5));
+    skater.step(DT, frame());
+    expect(start(log)).toBeUndefined();
+  });
+
+  it("una direzione senza trick dà quello neutro della famiglia", () => {
+    expect(choose([frame({}, { soul: "pressed" }, D)])).toBe("Soul");
+    expect(choose([frame({}, { soul: "pressed" }, { x: -0.7, y: 0.7 })])).toBe("Soul");
+  });
+});
 
 describe("grind Soul (ADR 0007)", () => {
   it("con il tasto in aria vicino al rail si aggancia: piedi sul rail, pattini lungo il rail", () => {

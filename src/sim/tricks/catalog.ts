@@ -22,9 +22,9 @@ export interface GrindDefinition {
 const DIRECTION_DEADZONE = 0.5;
 
 /** Direzione dello stick in 8 settori (più il neutro). */
-export function directionOf(move: Vec2): Direction {
-  if (Math.hypot(move.x, move.y) < DIRECTION_DEADZONE) return "neutral";
-  const sector = Math.round(Math.atan2(move.x, move.y) / (Math.PI / 4));
+export function directionOf(stick: Vec2): Direction {
+  if (Math.hypot(stick.x, stick.y) < DIRECTION_DEADZONE) return "neutral";
+  const sector = Math.round(Math.atan2(stick.x, stick.y) / (Math.PI / 4));
   return DIRECTIONS[((sector % 8) + 8) % 8 + 1];
 }
 
