@@ -40,6 +40,7 @@ Due direzioni separate: una muove lo skater, l'altra sceglie il trick.
 - Il comando "Ricomincia" (R) si elimina.
 - Pagina 2 e stile restano senza tasto finché non servono.
 - **Il trick parte con il tasto della famiglia.** La direzione si può dare o correggere finché il tasto è premuto, fino all'aggancio; dopo il rilascio resta valida l'ultima. Se nello stesso volo si premono più tasti vale l'ultimo, e chiedere un grind lascia la presa del grab.
+- **Lasciare la direzione non la cancella** (Angelo, 2026-12-27): se si tiene il tasto e si lascia W, resta valida W. Così il trick non si perde lasciando la direzione un attimo prima del tasto. Per tornare al neutro si preme di nuovo il tasto.
 
 | Direzione | Soul | Groove | Grab |
 |---|---|---|---|
