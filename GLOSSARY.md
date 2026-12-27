@@ -1,4 +1,4 @@
-# blading-game
+# spotline
 
 Gioco di aggressive inline skating nel browser, con personaggi ispirati a persone reali e luoghi reali.
 

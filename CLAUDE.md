@@ -1,4 +1,4 @@
-# blading-game
+# spotline
 
 ## Workflow
 
@@ -8,7 +8,7 @@ On the `alternative-dev` branch, follow `docs/modo-di-lavorare.md` (steps, sessi
 
 ### Issue tracker
 
-Issues live in GitHub Issues of anput28/blading-academy-game (via the `gh` CLI). See `docs/agents/issue-tracker.md`.
+Issues live in GitHub Issues of anput28/spotline (via the `gh` CLI). See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
