@@ -97,12 +97,13 @@ Contano tre cose: il verso allo **stacco** (avanti o fakie), la **rotazione** in
 | Fakie | 180 | Fakie Frontside |
 
 - Royale, Unity e Torque aggiungono "Backside" solo quando lo sono: "Royale", "Backside Royale".
-- Da 360 in su i gradi vanno davanti: "360 Backside Royale".
+- Da 360 in su i gradi vanno davanti a tutto, come nei soul: "360 Backside Royale", "360 Fakie Backside".
 - Alley-oop e truespin nei groove non si nominano: un 180 produce già il backside.
 
 ### Uscita
 
 - **Groove** (Angelo): chi è rivolto verso l'ostacolo esce in fakie, chi gli dà la schiena esce in avanti. Quindi dal **frontside** si esce **in fakie** e dal **backside** **in avanti**. Il corpo completa così il giro cominciato entrando. Vale per ogni uscita: salto, fine della curva, stop.
+- **Verso del giro** (ticket #18): entrando il corpo gira di un quarto dai pattini al contatto alla posizione di traverso, uscendo ne fa un altro nello stesso verso, sempre verso il lato dell'ostacolo.
 - È un'eccezione alla regola "chi arriva in fakie resta in fakie" dell'ADR 0015. Questo mezzo giro automatico non è uno spin e non ha nome.
 - **Soul:** si esce nel verso in cui si grinda, come oggi.
 - Dopo il salto d'uscita il giocatore può ruotare; quello spin prende il suo nome all'atterraggio.
@@ -122,7 +123,7 @@ Ogni grind ha un **livello di difficoltà** diverso nel catalogo. Più è alto, 
 
 - Il Soul mantiene l'equilibrio di oggi. Il Makio è un po' più stabile.
 - **Formula** (ticket #16): l'instabilità del pannello è quella del Soul; ogni livello sopra ne aggiunge una quota e ogni livello sotto la toglie. La quota è 0,15, "Instabilità in più per livello" in F4. In una simulazione con un giocatore che reagisce in 0,15-0,22 s, il Makio si tiene circa il 5-7% in più del Soul e un grind di livello 8 circa il 25% in meno.
-- Il backside è un po' più instabile del frontside dello stesso grind.
+- Il backside è un po' più instabile del frontside dello stesso grind: aggiunge una quota di 0,08, "Instabilità in più in backside" in F4 (ticket #18).
 - L'equilibrio si corregge con sinistra/destra in tutti i grind.
 - Cadendo da un groove si usano le cadute in avanti e all'indietro, perché il corpo è di traverso.
 

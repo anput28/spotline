@@ -6,9 +6,9 @@ const GUST_PERIOD = 0.6;
 /** Il livello che ha esattamente l'instabilità del parametro: quello del Soul, su cui è tarato l'equilibrio. */
 const REFERENCE_LEVEL = 2;
 
-/** Instabilità di un grind secondo il suo livello di difficoltà (ADR 0016). */
-export function instabilityAt(level: number, tuning: Pick<SkatingTuning["balance"], "instability" | "levelStep">): number {
-  return tuning.instability * Math.max(0, 1 + tuning.levelStep * (level - REFERENCE_LEVEL));
+/** Instabilità di un grind secondo il suo livello di difficoltà, con il supplemento dei backside (ADR 0016). */
+export function instabilityAt(level: number, tuning: Pick<SkatingTuning["balance"], "instability" | "levelStep" | "backsideStep">, backside = false): number {
+  return tuning.instability * Math.max(0, 1 + tuning.levelStep * (level - REFERENCE_LEVEL) + (backside ? tuning.backsideStep : 0));
 }
 
 /**
@@ -29,11 +29,13 @@ export class Balance {
    * @param level livello di difficoltà del grind
    * @param entryKick velocità iniziale dello sbilanciamento (1/s): all'aggancio si parte già
    *   pendendo da un lato a caso, con un'intensità tra metà e tutto il valore
+   * @param backside è un groove con la schiena verso l'ostacolo
    */
   constructor(
     private readonly random: () => number,
     private readonly level: number,
     entryKick = 0,
+    private readonly backside = false,
   ) {
     this.velocity = (this.random() < 0.5 ? -1 : 1) * entryKick * (0.5 + 0.5 * this.random());
     this.gustTo = this.nextGust();
@@ -60,7 +62,7 @@ export class Balance {
     const growth = (1 + tuning.timeGrowth * this.time) * (1 + Math.abs(speed) / tuning.speedReference);
 
     const acceleration =
-      instabilityAt(this.level, tuning) * this.value + tuning.disturbance * growth * gust + tuning.control * control - tuning.damping * this.velocity;
+      instabilityAt(this.level, tuning, this.backside) * this.value + tuning.disturbance * growth * gust + tuning.control * control - tuning.damping * this.velocity;
     this.velocity += acceleration * dt;
     this.value += this.velocity * dt;
   }

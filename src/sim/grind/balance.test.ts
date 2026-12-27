@@ -51,6 +51,23 @@ describe("equilibrio sul grind", () => {
     expect(instabilityAt(1, { ...tuning, levelStep: 1.5 })).toBe(0); // mai negativa: si raddrizzerebbe da solo
   });
 
+  it("il backside è un po' più instabile del frontside, meno del livello dopo; a zero nel pannello sono uguali", () => {
+    const frontside = levelOf("groove");
+    expect(instabilityAt(frontside, tuning, true)).toBeGreaterThan(instabilityAt(frontside, tuning));
+    expect(instabilityAt(frontside, tuning, true)).toBeLessThan(instabilityAt(frontside + 1, tuning));
+    expect(instabilityAt(frontside, { ...tuning, backsideStep: 0 }, true)).toBe(instabilityAt(frontside, tuning));
+    /** Quanto si resta su in media senza correggere (s): con pochi semi vince il caso. */
+    const lasting = (backside: boolean) => {
+      let total = 0;
+      for (let seed = 0; seed < 300; seed++) {
+        const balance = new Balance(seededRandom(seed * 7919 + 13), frontside, tuning.entryKick, backside);
+        for (; !balance.fallen; total += DT) balance.step(DT, 0, 6, tuning);
+      }
+      return total / 300;
+    };
+    expect(lasting(true)).toBeLessThan(lasting(false));
+  });
+
   it("senza correzioni il Makio regge un po' più del Soul, e un grind difficile meno", () => {
     const average = (level: number) => Array.from({ length: 1000 }, (_, i) => timeToFall(() => 0, i * 7919 + 13, 20, level)).reduce((a, b) => a + b) / 1000; // con pochi semi vince il caso
     const [makio, soul, hard] = [average(levelOf("makio")), average(SOUL), average(8)];

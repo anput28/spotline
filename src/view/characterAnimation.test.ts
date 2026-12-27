@@ -260,6 +260,14 @@ describe("animazioni del personaggio", () => {
     expect(chooseClips({ ...base, state: "bailing", fakie, fall: { cause: "balance", side } }).weights).toEqual({ [clip]: 1 });
   });
 
+  it.each([false, true])("perso l'equilibrio in un groove il corpo è di traverso: cade sulle ginocchia o sul sedere (fakie: %s)", (fakie) => {
+    for (const side of ["left", "right"] as const) {
+      const falling = { ...base, state: "bailing", fakie } as const;
+      expect(chooseClips({ ...falling, fall: { cause: "balance", side, onto: "chest" } }).weights).toEqual({ bail_knees: 1 });
+      expect(chooseClips({ ...falling, fall: { cause: "balance", side, onto: "back" } }).weights).toEqual({ bail_back: 1 });
+    }
+  });
+
   it("caricando un altro salto appena atterrato, i pesi hanno sempre somma 1", () => {
     for (const fakie of [false, true]) {
       for (const sinceLanding of [0, 0.1, 0.3, 1]) {

@@ -11,7 +11,7 @@
 import { readdir, mkdir, stat, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
-import type { Document } from "@gltf-transform/core";
+import type { Animation, AnimationChannel, Document, Node } from "@gltf-transform/core";
 import { dedup, meshopt, prune, textureCompress } from "@gltf-transform/functions";
 import { MeshoptEncoder } from "meshoptimizer";
 import sharp from "sharp";
@@ -61,6 +61,42 @@ function singleKeyForStillTracks(doc: Document): void {
   }
 }
 
+/**
+ * Quello che resta fermo allo stesso modo in tutte le animazioni (dita, scale, quasi tutte le posizioni) si scrive una volta sola,
+ * nell'osso: la posa è la stessa, e un personaggio con decine di animazioni pesa molto meno, perché ogni traccia occupa posto
+ * anche se non si muove.
+ */
+function dropSharedStillTracks(doc: Document): void {
+  const animations = doc.getRoot().listAnimations();
+  const tracks = new Map<string, { node: Node; property: "translation" | "rotation" | "scale"; channels: { animation: Animation; channel: AnimationChannel }[] }>();
+  const nodes = doc.getRoot().listNodes();
+  for (const animation of animations) {
+    for (const channel of animation.listChannels()) {
+      const [node, property] = [channel.getTargetNode(), channel.getTargetPath()];
+      if (!node || !property || property === "weights") continue;
+      const key = `${nodes.indexOf(node)}/${property}`;
+      const track = tracks.get(key) ?? { node, property, channels: [] };
+      track.channels.push({ animation, channel });
+      tracks.set(key, track);
+    }
+  }
+  for (const { node, property, channels } of tracks.values()) {
+    if (channels.length < animations.length) continue;
+    const outputs = channels.map(({ channel }) => channel.getSampler()!.getOutput()!);
+    const value: number[] = outputs[0].getElement(0, []);
+    if (outputs.some((output) => output.getCount() !== 1 || output.getElement<number[]>(0, []).some((x, i) => Math.abs(x - value[i]) > STILL))) continue;
+    if (property === "translation") node.setTranslation(value as [number, number, number]);
+    else if (property === "scale") node.setScale(value as [number, number, number]);
+    else node.setRotation(value as [number, number, number, number]);
+    for (const { animation, channel } of channels) {
+      const sampler = channel.getSampler()!;
+      animation.removeChannel(channel).removeSampler(sampler);
+      channel.dispose();
+      sampler.dispose();
+    }
+  }
+}
+
 const kb = (bytes: number) => `${(bytes / 1024).toFixed(1)} KB`;
 
 async function main(): Promise<void> {
@@ -92,6 +128,7 @@ async function main(): Promise<void> {
     }
 
     singleKeyForStillTracks(doc);
+    dropSharedStillTracks(doc);
     await doc.transform(
       dedup(),
       // keepLeaves: gli Empty SPAWN_ non hanno mesh ma vanno conservati.

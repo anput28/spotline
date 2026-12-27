@@ -101,7 +101,7 @@ export class SkaterView implements GameModule {
     const s = this.skater;
     this.root.position.copyFrom(s.feet);
     // Assi locali: X = destra, Y = su, Z = avanti (direzione dei pattini).
-    // Sul grind Soul il corpo sta di traverso alla curva: avanti = direzione del petto.
+    // Sul grind il corpo sta di traverso alla curva: avanti = direzione del petto.
     const grind = s.state === "grinding" ? s.grind : null;
     const ahead = grind ? this.chest(grind) : s.heading;
     const right = Vector3.Cross(s.up, ahead).normalize();
@@ -110,12 +110,12 @@ export class SkaterView implements GameModule {
 
     this.body.scaling.y = 1 - CROUCH * s.jumpChargeRatio;
     // Sul grind il corpo pende davanti o dietro (giù dalla curva) secondo l'equilibrio
-    this.body.rotation.x = s.state === "bailing" ? Math.PI / 2.2 : grind ? grind.balance.value * GRIND_LEAN * (grind.obstacle === "right" ? 1 : -1) : 0;
+    this.body.rotation.x = s.state === "bailing" ? Math.PI / 2.2 : grind ? grind.balance.value * GRIND_LEAN * Math.sign(Vector3.Dot(ahead, travelRight(s, grind))) : 0;
     this.bodyMaterial.diffuseColor = STATE_COLORS[s.state];
   }
 
-  /** Nel grind il petto è verso l'ostacolo. Equilibrio positivo = si pende a destra della marcia, che è davanti o dietro. */
+  /** Nel grind il petto è verso l'ostacolo, tranne in backside. Equilibrio positivo = si pende a destra della marcia, che è davanti o dietro. */
   private chest(grind: GrindContact): Vector3 {
-    return travelRight(this.skater, grind).scale(grind.obstacle === "right" ? 1 : -1);
+    return travelRight(this.skater, grind).scale((grind.chest ?? grind.obstacle) === "right" ? 1 : -1);
   }
 }

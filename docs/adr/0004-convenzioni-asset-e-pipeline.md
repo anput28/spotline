@@ -31,7 +31,7 @@ Regole:
 ### Pipeline
 
 1. **Esportazione** con lo script versionato `scripts/blender/export.py` (impostazioni sempre uguali: GLB, Y in alto, proprietà personalizzate, spigoli liberi, modificatori applicati, senza camere e luci). L'output va in `assets-src/…/export/` (solo locale).
-2. **Controllo e ottimizzazione** con `npm run assets`: verifica le convenzioni e i limiti di peso, poi ottimizza (rimozione dei dati inutilizzati e dei duplicati, una chiave sola per le tracce di animazione ferme, quantizzazione e compressione della geometria con meshopt, texture WebP) e scrive in `public/assets/`.
+2. **Controllo e ottimizzazione** con `npm run assets`: verifica le convenzioni e i limiti di peso, poi ottimizza (rimozione dei dati inutilizzati e dei duplicati, una chiave sola per le tracce di animazione ferme e nessuna traccia per ciò che è fermo allo stesso modo in tutte le animazioni, quantizzazione e compressione della geometria con meshopt, texture WebP) e scrive in `public/assets/`.
 3. **Caricamento nel gioco:** `src/world/` interpreta i prefissi e crea collisioni, linee di grind e punto di partenza.
 
 ## Conseguenze

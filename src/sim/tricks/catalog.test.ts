@@ -48,9 +48,16 @@ describe("catalogo dei grind", () => {
     expect(validateGrindCatalog({ grinds: [{ ...soul, contacts: { back: 0, front: 0.5 } }] })).toEqual([]);
   });
 
+  it("solo un groove può avere un nome suo in backside", () => {
+    const groove = { ...soul, id: "groove", name: "Frontside", family: "groove" };
+    expect(validateGrindCatalog({ grinds: [{ ...groove, backsideName: "Backside" }] })).toEqual([]);
+    expect(validateGrindCatalog({ grinds: [{ ...groove, backsideName: "" }] })).toEqual([expect.stringContaining("grinds[0].backsideName")]);
+    expect(validateGrindCatalog({ grinds: [{ ...soul, backsideName: "Backside" }] })).toEqual([expect.stringContaining("grinds[0].backsideName")]);
+  });
+
   it("i livelli sono quelli dell'ADR 0016", () => {
     const levels = Object.fromEntries(loadGrindCatalog().grinds.map((g) => [g.name, g.level]));
-    expect(levels).toEqual({ Makio: 1, Soul: 2, Mizou: 4, Acid: 5 });
+    expect(levels).toEqual({ Makio: 1, Soul: 2, Frontside: 3, Mizou: 4, Acid: 5 });
   });
 
   it("la famiglia soul è completa: W Makio, S Mizou, A Acid", () => {

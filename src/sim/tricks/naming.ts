@@ -1,4 +1,5 @@
 import type { Side } from "../grind/obstacle";
+import type { GrindDefinition } from "./catalog";
 
 /** Come si è arrivati su un grind (ADR 0016, "Verso e nome"). */
 export interface GrindVariants {
@@ -28,8 +29,24 @@ export function seesObstacle(direction: number, endsFakie: boolean, obstacle: Si
   return direction !== 0 && chest === obstacle;
 }
 
-/** Nome a schermo di un grind della famiglia soul, es. "540 Alley-oop Soul". */
-export function soulGrindName(base: string, { takeoffFakie, halfTurns, sighted }: GrindVariants): string {
+/** Nome completo a schermo di un grind. */
+export function grindName(grind: GrindDefinition, variants: GrindVariants): string {
+  return grind.family === "groove" ? grooveGrindName(grind, variants) : soulGrindName(grind.name, variants);
+}
+
+/** Famiglia groove, es. "Fakie Backside Royale": decide il verso dei pattini al contatto, non se si guardava l'ostacolo. */
+function grooveGrindName({ name, backsideName }: GrindDefinition, { takeoffFakie, halfTurns }: GrindVariants): string {
+  const turns = Math.abs(halfTurns);
+  const words: string[] = [];
+  if (turns > 1) words.push(`${turns * 180}`);
+  if (takeoffFakie) words.push("Fakie");
+  const backside = takeoffFakie !== (turns % 2 === 1);
+  words.push(backside ? (backsideName ?? `Backside ${name}`) : name);
+  return words.join(" ");
+}
+
+/** Famiglia soul, es. "540 Alley-oop Soul". */
+function soulGrindName(base: string, { takeoffFakie, halfTurns, sighted }: GrindVariants): string {
   const turns = Math.abs(halfTurns);
   const degrees = `${turns * 180}`;
   const words: string[] = [];

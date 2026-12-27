@@ -3,8 +3,11 @@ import type { SkaterStateName } from "./states/types";
 /** Come finisce un grind: salto, fine della curva, stop per velocità troppo bassa, equilibrio perso. */
 export type GrindEndCause = "jump" | "end" | "stall" | "balance";
 
-/** Perché si cade: atterraggio sbagliato, urto contro un ostacolo o equilibrio perso nel grind, da un lato della marcia. */
-export type Fall = { cause: "landing" | "wall" } | { cause: "balance"; side: "left" | "right" };
+/**
+ * Perché si cade: atterraggio sbagliato, urto contro un ostacolo o equilibrio perso nel grind, da un lato della marcia. Nei groove
+ * il corpo è di traverso, quindi quel lato è davanti o dietro: `onto` dice se cade in avanti (petto) o all'indietro (schiena).
+ */
+export type Fall = { cause: "landing" | "wall" } | { cause: "balance"; side: "left" | "right"; onto?: "chest" | "back" };
 
 /** Eventi emessi dallo skater (ADR 0006): li ascoltano HUD, suoni, punteggio, animazioni. */
 export interface SkaterEvents {

@@ -23,6 +23,18 @@ export function stanceOnRail(rail: PreparedRail, s: number, facing: 1 | -1, cont
   return { position: at(back).subtract(ahead.scale(back)), ahead };
 }
 
+/** Fino a questo scarto (rad) il corpo prende la via più corta, da qualunque parte sia. */
+const SHORT_WAY = (2 * Math.PI) / 3;
+
+/**
+ * Quanto gira il corpo lasciando un groove (rad, positivo a destra): nello stesso verso in cui era entrato, cioè verso il lato
+ * dell'ostacolo (ADR 0016). `shortest` è la via più corta: a giro d'entrata non ancora finito andrebbe dalla parte opposta.
+ */
+export function exitTurn(shortest: number, obstacle: Side): number {
+  const side = obstacle === "right" ? 1 : -1;
+  return shortest * side < -SHORT_WAY ? shortest + side * 2 * Math.PI : shortest;
+}
+
 /**
  * Un coping di metallo è un tubo con la linea di grind al centro, non in cima: il personaggio sale del suo raggio e si
  * scosta verso la rampa, perché il telaio passi accanto al tubo. `obstacle` è il lato rispetto al corpo, come `right`.

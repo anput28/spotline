@@ -3,7 +3,7 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { InputFrame } from "../../core/actions";
 import { EventBus } from "../../core/events";
 import { RailNetwork } from "../grind/rails";
-import { GrindCatalog } from "../tricks/catalog";
+import { GrindCatalog, loadGrindCatalog } from "../tricks/catalog";
 import type { SkaterEvents } from "./events";
 import { Skater } from "./Skater";
 import { createDefaultTuning, type SkatingTuning } from "./tuning";
@@ -28,6 +28,7 @@ function setup(options: { tuning?: SkatingTuning; rail?: typeof metalRail; catal
   events.on("skater:grind-start", (e) => log.push({ type: "start", payload: e }));
   events.on("skater:grind-end", (e) => log.push({ type: "end", payload: e }));
   events.on("skater:land", (e) => log.push({ type: "land", payload: e }));
+  events.on("skater:air-trick", (e) => log.push({ type: "air-trick", payload: e }));
   const skater = new Skater(options.world ?? new TestWorld(), tuning, spawn, events, {
     rails: new RailNetwork([options.rail ?? metalRail]),
     catalog: options.catalog,
@@ -440,4 +441,108 @@ describe("verso e nome, famiglia soul (ADR 0016)", () => {
       expect(skater.watched).toBeNull();
     });
   });
+});
+
+describe("famiglia groove (ADR 0016)", () => {
+  const LEDGE_WIDTH = 0.8;
+  const SIDES = ["right", "left"] as const;
+  const edge = { ...metalRail, surface: "concrete", kind: "ledge", points: [new Vector3(0, RAIL_Y, -5), new Vector3(0, RAIL_Y, 40)] };
+  const ledge = (side: "right" | "left") => new LedgeWorld(RAIL_Y, side === "right" ? 0 : -LEDGE_WIDTH, side === "right" ? LEDGE_WIDTH : 0);
+  /** Catalogo con un secondo groove, per i nomi che aggiungono "Backside". */
+  const GROOVES = new GrindCatalog([
+    ...loadGrindCatalog().grinds.filter((g) => g.family === "groove" && g.direction === "neutral"),
+    { id: "royale", name: "Royale", family: "groove", direction: "up", page: 1, level: 6, contacts: { back: -0.3, front: 0.3 } },
+  ]);
+
+  /** Stacca lontano dallo spigolo verso +z, ruota in volo di `degrees` (positivi a destra) e ci cade sopra chiedendo un groove. */
+  function groove({ side = "right", fakie = false, degrees = 0, direction = {}, rail = edge, tuning }: { side?: "right" | "left"; fakie?: boolean; degrees?: number; direction?: { x?: number; y?: number }; rail?: typeof edge; tuning?: SkatingTuning }) {
+    const s = setup({ world: ledge(side), rail, catalog: GROOVES, tuning });
+    const { skater } = s;
+    s.tuning.spin.assistAngle = 0;
+    skater.heading = new Vector3(0, 0, fakie ? -1 : 1);
+    skater.fakie = fakie;
+    skater.velocity = new Vector3(0, 0, 5);
+    skater.position = new Vector3(0, RAIL_Y + 8, 0);
+    skater.state = "airborne";
+    const seconds = Math.abs(degrees) / s.tuning.air.spinSpeed;
+    const steps = Math.ceil(seconds / DT);
+    for (let i = 0; i < steps; i++) skater.step(DT, frame({ x: (Math.sign(degrees) * seconds) / (steps * DT) }));
+    skater.step(DT, frame({}, { groove: "pressed" }, direction));
+    for (let i = 0; i < 240 && skater.state === "airborne"; i++) skater.step(DT, frame());
+    expect(skater.state).toBe("grinding");
+    return s;
+  }
+
+  const ROWS = [
+    { fakie: false, degrees: 0, trick: "Frontside", royale: "Royale" },
+    { fakie: false, degrees: 180, trick: "Backside", royale: "Backside Royale" },
+    { fakie: true, degrees: 0, trick: "Fakie Backside", royale: "Fakie Backside Royale" },
+    { fakie: true, degrees: 180, trick: "Fakie Frontside", royale: "Fakie Royale" },
+    { fakie: false, degrees: 360, trick: "360 Frontside", royale: "360 Royale" },
+    { fakie: false, degrees: 540, trick: "540 Backside", royale: "540 Backside Royale" },
+    { fakie: true, degrees: 360, trick: "360 Fakie Backside", royale: "360 Fakie Backside Royale" },
+    { fakie: true, degrees: 540, trick: "540 Fakie Frontside", royale: "540 Fakie Royale" },
+  ];
+  // ruotando guardando l'ostacolo o alla cieca il nome è lo stesso: alley-oop e truespin qui non ci sono
+  const ALL = ROWS.flatMap((row) => SIDES.flatMap((side) => (row.degrees === 0 ? [1] : [1, -1]).map((turn) => ({ ...row, side, degrees: row.degrees * turn }))));
+
+  it.each(ALL)("ostacolo a $side, stacco in fakie $fakie, $degrees gradi: $trick", ({ side, fakie, degrees, trick, royale }) => {
+    const { skater, log } = groove({ side, fakie, degrees });
+    expect(start(log).trick).toBe(trick);
+    expect(skater.fakie).toBe(trick.includes("Backside"));
+    expect(start(groove({ side, fakie, degrees, direction: W }).log).trick).toBe(royale);
+  });
+
+  const EXITS = SIDES.flatMap((side) => [
+    { side, from: "Frontside", fakie: false, exitsFakie: true },
+    { side, from: "Fakie Backside", fakie: true, exitsFakie: false },
+  ]);
+
+  it.each(EXITS)("dal $from (ostacolo a $side) si esce in fakie: $exitsFakie, con il salto, a fine curva e fermandosi", ({ side, from, fakie, exitsFakie }) => {
+    for (const cause of ["jump", "end", "stall"] as const) {
+      const rail = cause === "end" ? { ...edge, points: [edge.points[0], new Vector3(0, RAIL_Y, 8)] } : edge;
+      const { skater, log } = groove({ side, fakie, rail });
+      expect(start(log).trick).toBe(from);
+      if (cause === "jump") skater.step(DT, frame({}, { jump: "released" }));
+      if (cause === "stall") skater.grind!.speed = 0.31;
+      for (let i = 0; i < 240 && skater.state === "grinding"; i++) skater.step(DT, frame());
+      expect(end(log).cause).toBe(cause);
+      expect(skater.state).toBe("airborne");
+      expect(skater.fakie).toBe(exitsFakie);
+      expect(skater.heading.z).toBeCloseTo(exitsFakie ? -1 : 1); // la marcia va sempre verso +z
+      for (let i = 0; i < 240 && skater.state === "airborne"; i++) skater.step(DT, frame());
+      expect(skater.state).toBe("rolling");
+      expect(skater.fakie).toBe(exitsFakie);
+      expect(log.find((e) => e.type === "land")?.payload).toMatchObject({ halfTurns: 0 });
+      expect(log.filter((e) => e.type === "air-trick")).toEqual([]);
+    }
+  });
+
+  it.each([
+    { from: "Frontside", fakie: false, trick: "Fakie 180", stance: "forward" },
+    { from: "Backside", fakie: true, trick: "180", stance: "fakie" },
+  ])("dopo il salto d'uscita dal $from si può ruotare ancora, e conta solo quello che si è fatto: $trick", ({ fakie, trick, stance }) => {
+    const { skater, tuning, log } = groove({ fakie });
+    skater.step(DT, frame({}, { jump: "down" }));
+    run(skater, tuning.jump.chargeTime, frame({}, { jump: "down" }));
+    skater.step(DT, frame({}, { jump: "released" }));
+    run(skater, 180 / tuning.air.spinSpeed, frame({ x: 1 }));
+    for (let i = 0; i < 240 && skater.state === "airborne"; i++) skater.step(DT, frame());
+    expect(log.find((e) => e.type === "air-trick")?.payload).toMatchObject({ trick, landed: true });
+    expect(log.find((e) => e.type === "land")?.payload).toMatchObject({ stance });
+  });
+
+  it.each(SIDES.flatMap((side) => [false, true].flatMap((fakie) => (["right", "left"] as const).map((falls) => ({ side, fakie, falls })))))(
+    "perdendo l'equilibrio a $falls, con l'ostacolo a $side e i pattini all'indietro $fakie, cade in avanti o all'indietro secondo com'è girato",
+    ({ side, fakie, falls }) => {
+      const { skater } = groove({ side, fakie, tuning: createDefaultTuning() });
+      for (let i = 0; i < 120 && skater.grind; i++) skater.step(DT, frame({ x: falls === "right" ? 1 : -1 }));
+      expect(skater.state).toBe("bailing");
+      // in frontside il petto è verso l'ostacolo: cade in avanti se pende da quella parte; in backside è il contrario
+      const forward = (falls === side) !== fakie;
+      expect(skater.fall).toEqual({ cause: "balance", side: falls, onto: forward ? "chest" : "back" });
+      // il corpo è di traverso, con il petto (o la schiena) dalla parte in cui cade: la destra della marcia è +x
+      expect(skater.heading.x).toBeCloseTo((falls === "right") === forward ? 1 : -1);
+    },
+  );
 });

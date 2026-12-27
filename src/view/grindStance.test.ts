@@ -2,7 +2,7 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { describe, expect, it } from "vitest";
 import { PreparedRail } from "../sim/grind/rails";
 import { loadGrindCatalog } from "../sim/tricks/catalog";
-import { stanceOnRail } from "./grindStance";
+import { exitTurn, stanceOnRail } from "./grindStance";
 
 const contactsOf = (id: string) => loadGrindCatalog().grinds.find((g) => g.id === id)!.contacts;
 const IDS = loadGrindCatalog().grinds.map((g) => g.id);
@@ -12,6 +12,22 @@ const STEP = Math.PI / 36;
 const bend = rail(Array.from({ length: 19 }, (_, i) => new Vector3(RADIUS * (1 - Math.cos(i * STEP)), 0, RADIUS * Math.sin(i * STEP))));
 /** Gradi tra due direzioni. */
 const between = (a: Vector3, b: Vector3) => (Math.acos(Math.min(1, Vector3.Dot(a, b))) * 180) / Math.PI;
+
+describe("il giro uscendo da un groove", () => {
+  const DEG = Math.PI / 180;
+
+  it.each([
+    { obstacle: "right", missing: 90, turns: 90 },
+    { obstacle: "left", missing: -90, turns: -90 },
+    // uscendo a giro d'entrata non finito manca più di mezzo giro: la via più corta sarebbe dalla parte sbagliata
+    { obstacle: "right", missing: -170, turns: 190 },
+    { obstacle: "left", missing: 170, turns: -190 },
+    // un piccolo scarto non fa fare un giro intero
+    { obstacle: "right", missing: -20, turns: -20 },
+  ] as const)("ostacolo a $obstacle, la via più corta è $missing gradi: ne gira $turns", ({ obstacle, missing, turns }) => {
+    expect(exitTurn(missing * DEG, obstacle)).toBeCloseTo(turns * DEG);
+  });
+});
 
 describe("il corpo su una curva di grind", () => {
   it.each(IDS)("%s: in curva ogni punto d'appoggio resta sulla curva, nei due versi", (id) => {

@@ -59,8 +59,10 @@ type GrindClip = string & { readonly grindClip: true };
 export type ClipName = BaseClip | GrindClip;
 
 /**
- * La posa di un grind. Ognuno ne ha quattro, generate da `make_grind` (nico_pose.py): quella con l'ostacolo a destra del
+ * La posa di un grind. Ognuno ne ha quattro, generate da `make_grind` o, nei groove, da `make_groove` (nico_pose.py): quella con l'ostacolo a destra del
  * corpo, quella allo specchio, e le stesse in fakie. Lo specchio serve perché la soul plate è sul lato esterno del pattino.
+ * Nei groove il corpo è di traverso: "in fakie", cioè con i pattini all'indietro al contatto, è il backside. Lì `obstacle` è il lato
+ * dei pattini al contatto, e a destra vuol dire che si scivola verso la sinistra del corpo, allo specchio verso la destra.
  */
 export function grindClip(grind: string, obstacle: Side, fakie: boolean): ClipName {
   return `${grind}${obstacle === "left" ? "_mirror" : ""}${fakie ? "_fakie" : ""}` as GrindClip;
@@ -187,6 +189,8 @@ export const ANIMATION_TUNING = {
   landImpact: 0.15,
   /** Cadendo dal grind, il momento dell'animazione in cui tocca terra: finché è in aria si ferma lì (s). */
   fallContact: 0.3,
+  /** Cadendo da un groove si usano le cadute da terra: finché è in aria sono appena cominciate (s). */
+  grooveFallStart: 0.12,
   /** Quanto dura l'atterraggio in tutto prima di sfumare (s). */
   landHold: 0.5,
   /** Lo stesso dopo uno spin: le braccia devono anche fermare la rotazione (s). */
@@ -225,8 +229,9 @@ function crossoverClip(curve: CurveSide, fakie: boolean): ClipName {
   return inStance(curve > 0 !== fakie ? "crossover_right" : "crossover_left", fakie);
 }
 
-/** La caduta animata: nel grind dal lato in cui pendeva, altrimenti secondo il verso di marcia. */
+/** La caduta animata: nei grind dal lato in cui pendeva, che nei groove è davanti o dietro; altrimenti secondo il verso di marcia. */
 function fallClip(fall: Fall | null, fakie: boolean): ClipName {
+  if (fall?.cause === "balance" && fall.onto) return fall.onto === "chest" ? "bail_knees" : "bail_back";
   if (fall?.cause !== "balance") return fakie ? "bail_back" : "bail_knees";
   // `bail_grind` cade alla sinistra del corpo, che in fakie è la destra della marcia
   return (fall.side === "left") !== fakie ? "bail_grind" : "bail_grind_mirror";

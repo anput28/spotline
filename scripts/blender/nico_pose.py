@@ -190,6 +190,7 @@ def turn_shoulders(arm, pose, angle):
 FAKIE_GAZE = (122.0, 12.0)  # in fakie, nel salto: sguardo girato a sinistra e in su (gradi), come quando scorre e frena
 GRIND_GAZE = (0.0, -12.0)  # nei grind: avanti lungo lo spigolo, un po' in basso
 GRIND_FAKIE_GAZE = (122.0, -12.0)  # nei grind in fakie: dove va, oltre la spalla dalla parte dell'ostacolo (qui a sinistra)
+GROOVE_GAZE = (90.0, -12.0)  # nei groove il corpo è di traverso e si scivola verso la sua sinistra: si guarda lì, un po' in basso
 SPIN_GAZE = (0.0, -8.0)  # caricando uno spin e atterrando in avanti: dove va
 NECK_SHARE = 0.45  # quanta parte della rotazione fa il collo; il resto la testa
 
@@ -393,6 +394,21 @@ def make_grind(arm, name, pose, open_side=-1):
     for suffix, side, variant in (("", open_side, keys), ("_mirror", -open_side, [(f, mirror_pose(p)) for f, p in keys])):
         make_action(arm, name + suffix, variant, GRIND_PERIOD, flow=True, gaze=GRIND_GAZE)
         make_action(arm, name + suffix + "_fakie", variant, GRIND_PERIOD, flow=True, shoulders=side * FAKIE_SHOULDERS, gaze=(side * turn, up))
+
+
+def make_groove(arm, name, front, back):
+    """Le quattro pose di un groove (grindClip in src/view/characterAnimation.ts): frontside con il petto verso l'ostacolo, e in
+    `_fakie` backside, con la schiena.
+
+    `front` e `back` sono come `pose` in make_grind, ma qui il corpo è di traverso: lo spigolo va da un fianco all'altro (X) e si scivola
+    verso la sinistra del corpo (+X); l'ostacolo è davanti (-Y) in frontside e dietro (+Y) in backside. Allo specchio si va a destra.
+    """
+    phases = [(f, 2 * math.pi * f / GRIND_PERIOD) for f in range(0, GRIND_PERIOD, 5)]
+    turn, up = GROOVE_GAZE
+    for pose, stance in ((front, ""), (back, "_fakie")):
+        keys = [(f, pose(math.sin(a), math.sin(a - 0.8))) for f, a in phases]
+        make_action(arm, name + stance, keys, GRIND_PERIOD, flow=True, gaze=(turn, up))
+        make_action(arm, name + "_mirror" + stance, [(f, mirror_pose(p)) for f, p in keys], GRIND_PERIOD, flow=True, gaze=(-turn, up))
 
 
 def build_animations(arm):
@@ -670,6 +686,36 @@ def build_animations(arm):
         }, planted(arm, "R", (0, 0, 0), CONTACTS["soul"], (0, 0.06, 0)),
             planted(arm, "L", (18, 36, 90), CONTACTS["groove_outer"], (0, -0.57, 0)))
     make_grind(arm, "acid", acid_pose)
+
+    # groove: Frontside e Backside (Book of Grinds; Angelo, 2026-12-27). Le gambe fanno una campana: larghe e quasi distese, con i
+    # pattini inclinati verso l'interno, le punte un po' in fuori e lo spigolo nell'H-block dal lato interno. Dalla parte
+    # dell'ostacolo il pattino sta alto, per passarci sopra: le punte in frontside, i talloni in backside. Peso a metà, busto poco
+    # inclinato, tutte e due le braccia aperte in fuori per l'equilibrio.
+    def groove_legs(pitch, yaw, knee):
+        """yaw: quanto le punte sono in fuori; knee: quanto le ginocchia puntano più in dentro dei pattini (gradi)."""
+        return merge(planted(arm, "L", (pitch, -30, yaw), CONTACTS["groove"], (0.36, 0, 0)),
+                     planted(arm, "R", (pitch, 30, -yaw), CONTACTS["groove"], (-0.36, 0, 0)),
+                     {"knee.L": (0, 0, -knee), "knee.R": (0, 0, knee)})
+
+    def groove_arms(late):
+        """Il busto è girato verso dove si va: il braccio dietro (R) torna indietro di altrettanto, per restare in fuori."""
+        return {"shoulder.L": (0, 0, -4), "shoulder.R": (0, 0, 0),
+                "upper_arm.L": (-10 + 4 * late, -9 - 5 * late, -16), "upper_arm.R": (-10 - 4 * late, 9 - 5 * late, -8),
+                "forearm.L": (-22, 0, 0), "forearm.R": (-26 + 4 * late, 0, 0), "hand.L": (0, 0, 10), "hand.R": (0, 0, -10)}
+
+    def frontside_pose(b, late=0.0):
+        """b: il corpo che molleggia, da -1 a 1; late: le braccia, in ritardo."""
+        return merge({
+            "hips": {"loc": (0.008 * b, 0.12, -0.150 - 0.008 * b), "rot": (6, 2 * b, 4)},
+            "spine": (14 + b, -1.5 * b, 5), "chest": (8, -1.5 * b, 9), "neck": (-6, 0, 0), "head": (-10, 0, 0),
+        }, groove_arms(late), groove_legs(-18, 16, 6))
+
+    def backside_pose(b, late=0.0):
+        return merge({
+            "hips": {"loc": (0.008 * b, 0.07, -0.130 - 0.008 * b), "rot": (6, 2 * b, 4)},
+            "spine": (14 + b, -1.5 * b, 5), "chest": (8, -1.5 * b, 9), "neck": (-6, 0, 0), "head": (-10, 0, 0),
+        }, groove_arms(late), groove_legs(18, 0, 22))  # inclinando il pattino le punte vanno già in fuori
+    make_groove(arm, "groove", frontside_pose, backside_pose)
 
     # bail: in avanti sulle ginocchia, mani a terra (resta nella posa finale)
     b0 = merge(base, {"hips": {"loc": (0, 0, -0.12)}, "spine": (20, 0, 0)})

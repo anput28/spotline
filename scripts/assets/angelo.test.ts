@@ -341,16 +341,31 @@ describe("Angelo pubblicato, cadute", () => {
 
 const RAIL_RADIUS = 0.025; // il rail del park di prova: un tubo di 5 cm
 
+const GROOVES = new Set(loadGrindCatalog().grinds.filter((g) => g.family === "groove").map((g) => g.id));
+
+/** Un groove visto lungo lo spigolo, come gli altri grind: Z dove si va, X verso la sinistra della marcia. Il corpo è di traverso e va verso la sua sinistra (1) o destra (-1). */
+function alongRail(frame: Frame, travel: number): Frame {
+  const turn = ([x, y, z]: readonly number[]): [number, number, number] => [-travel * z, y, travel * x];
+  return { ...frame, bone: (name) => turn(frame.bone(name)), skateSurface: (side, only) => frame.skateSurface(side, only).map(turn) };
+}
+
+/** I fotogrammi di un grind visti lungo lo spigolo. */
+const grindFrames = (grind: string, clip: ClipName): Frame[] => {
+  const frames = framesOf(published, clip);
+  return GROOVES.has(grind) ? frames.map((frame) => alongRail(frame, clip.includes("mirror") ? -1 : 1)) : frames;
+};
+
 /**
  * Le quattro pose di un grind. L'origine è sullo spigolo e il corpo è girato in avanti (Z), dove va; in fakie va all'indietro.
- * L'ostacolo è a destra (-1), nelle pose allo specchio a sinistra (1).
+ * L'ostacolo è a destra (-1), nelle pose allo specchio a sinistra (1). Nei groove `fakie` è il backside, e lì i lati si scambiano
+ * perché contano rispetto alla marcia.
  */
 const posesOf = (grind: string) =>
   [false, true].flatMap((fakie) => (["right", "left"] as const).map((side) => {
     const clip = grindClip(grind, side, fakie);
-    const [frame] = framesOf(published, clip);
+    const [frame] = grindFrames(grind, clip);
     const leftAhead = frame.bone("foot_l")[2] > frame.bone("foot_r")[2]; // davanti e dietro lungo la curva: nel Mizou il pattino sulla soul plate è davanti
-    return { grind, clip, obstacle: side === "right" ? -1 : 1, back: leftAhead ? "r" : "l", front: leftAhead ? "l" : "r", fakie } as const;
+    return { grind, clip, obstacle: (side === "right" ? -1 : 1) * (fakie && GROOVES.has(grind) ? -1 : 1), back: leftAhead ? "r" : "l", front: leftAhead ? "l" : "r", fakie } as const;
   }));
 
 /** I grind con il busto aperto verso il vuoto: in fakie si guarda oltre la spalla da quella parte, non da quella dell'ostacolo. */
@@ -369,7 +384,8 @@ const GRIND_POSES = loadGrindCatalog().grinds.flatMap(({ id, contacts }) =>
 describe.each(GRIND_POSES)("Angelo pubblicato, $clip", ({ grind, clip, obstacle, contacts, fakie }) => {
   const openSide = OPEN_OUTWARD.includes(grind) ? -obstacle : obstacle;
   const touching: readonly string[] = contacts.map(({ side }) => side);
-  const frames = framesOf(published, clip);
+  const frames = grindFrames(grind, clip);
+  const groove = GROOVES.has(grind);
   /** Distanza di un punto dall'ostacolo, negativa se è dentro. */
   const obstacles = {
     ledge: ([x, y]: readonly number[]) => {
@@ -408,16 +424,16 @@ describe.each(GRIND_POSES)("Angelo pubblicato, $clip", ({ grind, clip, obstacle,
     }
   });
 
-  it("guarda dove va: avanti, o in fakie oltre la spalla dalla parte in cui è aperto il busto", () => {
+  it("guarda dove va: avanti, di lato nei groove, o in fakie oltre la spalla dalla parte in cui è aperto il busto", () => {
     for (const { turn, up } of frames.map(gazeAngles)) {
-      const wanted = fakie ? 122 * openSide : 0;
+      const wanted = groove ? (clip.includes("mirror") ? -90 : 90) : fakie ? 122 * openSide : 0;
       expect(Math.abs(turn - wanted)).toBeLessThan(10);
       expect(up).toBeGreaterThan(-20);
       expect(up).toBeLessThan(0);
     }
   });
 
-  it.runIf(fakie)("in fakie le spalle sono girate dalla parte dello sguardo di 50-60 gradi rispetto ai fianchi", () => {
+  it.runIf(fakie && !groove)("in fakie le spalle sono girate dalla parte dello sguardo di 50-60 gradi rispetto ai fianchi", () => {
     for (const twist of frames.map(shoulderTwist)) {
       expect(twist * openSide).toBeGreaterThanOrEqual(50);
       expect(twist * openSide).toBeLessThanOrEqual(60);
@@ -464,7 +480,7 @@ describe.each(posesOf("makio"))("Angelo pubblicato, posizione dei piedi: $clip",
   });
 });
 
-describe.each(["makio", "mizou", "acid"].flatMap(posesOf))("Angelo pubblicato, $clip", ({ clip }) => {
+describe.each(["makio", "mizou", "acid", "groove"].flatMap(posesOf))("Angelo pubblicato, $clip", ({ clip }) => {
   it("i pattini non si toccano", { timeout: 30_000 }, () => {
     expect(skateGap(framesOf(published, clip))).toBeGreaterThan(0.02);
   });
@@ -530,6 +546,60 @@ describe.each(posesOf("acid"))("Angelo pubblicato, posizione dei piedi: $clip", 
       expect(Math.abs(skateDirection(frame, back, obstacle))).toBeLessThan(10);
       expect(extension(frame, back)).toBeLessThan(0.75);
       expect(extension(frame, front)).toBeGreaterThan(0.82);
+    }
+  });
+});
+
+describe.each(posesOf("groove"))("Angelo pubblicato, posizione dei piedi: $clip", ({ grind, clip, obstacle, back, front, fakie }) => {
+  const frames = grindFrames(grind, clip);
+  const { contacts } = loadGrindCatalog().grinds.find((g) => g.id === grind)!;
+  const chest = fakie ? -1 : 1; // 1 se il petto è verso l'ostacolo
+
+  it("i pattini sono di traverso con le punte un po' in fuori, il petto verso l'ostacolo in frontside e la schiena in backside", () => {
+    for (const frame of frames) {
+      for (const side of [back, front]) {
+        const outward = (90 - skateDirection(frame, side, obstacle) * chest) * (side === front ? 1 : -1);
+        expect(outward, `foot_${side}`).toBeGreaterThan(5);
+        expect(outward, `foot_${side}`).toBeLessThan(35);
+      }
+      expect(Math.abs(hipsToObstacle(frame, obstacle) * chest - 90)).toBeLessThan(20);
+    }
+  });
+
+  it("la parte del pattino sopra l'ostacolo, punte in frontside e talloni in backside, è più alta di quella fuori", () => {
+    const mean = (part: (readonly number[])[]) => part.reduce((sum, [, y]) => sum + y, 0) / part.length;
+    for (const side of [back, front]) {
+      const points = frames[0].skateSurface(side);
+      expect(mean(points.filter(([x]) => x * obstacle > 0.05))).toBeGreaterThan(mean(points.filter(([x]) => x * obstacle < -0.05)) + 0.02);
+    }
+  });
+
+  it("le gambe fanno una campana: larghe, quasi distese, con i pattini inclinati verso l'interno e il peso a metà", () => {
+    for (const frame of frames) {
+      const [behind, ahead, pelvis] = [frame.bone(`foot_${back}`)[2], frame.bone(`foot_${front}`)[2], frame.bone("pelvis")[2]];
+      expect(ahead - behind).toBeGreaterThan(1.5 * distance(frame.bone("upperarm_l"), frame.bone("upperarm_r")));
+      expect(Math.abs(pelvis - (behind + ahead) / 2)).toBeLessThan(0.04);
+      for (const side of [back, front]) {
+        expect(extension(frame, side)).toBeGreaterThan(0.84);
+        expect(extension(frame, side)).toBeLessThan(0.95);
+        // il ginocchio sta tra l'anca e la caviglia, non più in fuori: altrimenti le gambe farebbero un arco
+        const [hip, knee, ankle] = ["thigh", "calf", "foot"].map((bone) => Math.abs(frame.bone(`${bone}_${side}`)[2] - pelvis));
+        expect(knee, `ginocchio ${side}`).toBeGreaterThan(hip);
+        expect(knee, `ginocchio ${side}`).toBeLessThan(ankle);
+      }
+    }
+    // la caviglia sta più in dentro del punto in cui il pattino tocca lo spigolo
+    for (const { side, at } of [{ side: back, at: contacts.back! }, { side: front, at: contacts.front! }]) {
+      expect(Math.abs(at) - Math.abs(frames[0].bone(`foot_${side}`)[2]), `foot_${side}`).toBeGreaterThan(0.03);
+    }
+  });
+
+  it("tutte e due le braccia sono aperte in fuori, una davanti e una dietro lungo la marcia", () => {
+    for (const frame of frames) {
+      for (const [side, way] of [[front, 1], [back, -1]] as const) {
+        const [shoulder, hand] = [frame.bone(`upperarm_${side}`), frame.bone(`hand_${side}`)];
+        expect((hand[2] - shoulder[2]) * way, `hand_${side}`).toBeGreaterThan(0.25);
+      }
     }
   });
 });

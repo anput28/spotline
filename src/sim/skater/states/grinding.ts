@@ -1,9 +1,9 @@
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Balance } from "../../grind/balance";
-import { obstacleSide, type Side } from "../../grind/obstacle";
+import { obstacleSide, opposite, type Side } from "../../grind/obstacle";
 import type { PreparedRail, RailQuery } from "../../grind/rails";
 import type { GrindDefinition } from "../../tricks/catalog";
-import { seesObstacle, soulGrindName } from "../../tricks/naming";
+import { grindName, seesObstacle } from "../../tricks/naming";
 import { WORLD_UP } from "../constants";
 import type { GrindEndCause } from "../events";
 import type { Skater } from "../Skater";
@@ -16,6 +16,8 @@ const SNAP_BELOW_TOLERANCE = 0.1;
 const DEFAULT_GRIND_FRICTION = 1;
 /** Spinta laterale con cui si scende dalla curva fermandosi o cadendo (m/s). */
 const DROP_OFF_SPEED = 1.2;
+/** Lo stesso cadendo da un groove verso il vuoto: i pattini sono di traverso, e più piano le punte o i talloni attraverserebbero l'ostacolo (m/s). */
+const GROOVE_FALL_SPEED = 2.2;
 
 /** Il grind in corso: dove si è sulla curva, con che velocità, equilibrio e nome del trick. */
 export interface GrindContact {
@@ -29,6 +31,11 @@ export interface GrindContact {
   readonly balance: Balance;
   /** Lato dell'ostacolo rispetto alla marcia, cercato all'aggancio: vale per il nome e per la posa (ADR 0016). */
   readonly obstacle: Side;
+  /**
+   * Solo nei groove, dove il corpo è di traverso: da che parte della marcia è il petto. Verso l'ostacolo in frontside (pattini in
+   * avanti al contatto), dalla parte opposta in backside (all'indietro).
+   */
+  readonly chest: Side | null;
   /** Nome completo a schermo, es. "Alley-oop Soul". */
   readonly trick: string;
   time: number;
@@ -117,14 +124,16 @@ export function tryStartGrind(s: Skater, dt: number): boolean {
   const rotation = s.airSpin + signedAngle(s.heading, fakie ? travel.negate() : travel, up);
   const halfTurns = nearestHalfTurns(rotation, s.takeoffFakie !== fakie);
   const sighted = seesObstacle(halfTurns, fakie, obstacle);
+  const groove = definition.family === "groove";
   const contact: GrindContact = {
     base: definition,
     rail: query.rail,
     s: query.s,
     speed: along,
-    balance: new Balance(s.random, definition.level, s.tuning.balance.entryKick),
+    balance: new Balance(s.random, definition.level, s.tuning.balance.entryKick, groove && fakie),
     obstacle,
-    trick: soulGrindName(definition.name, { takeoffFakie: s.takeoffFakie, halfTurns, sighted }),
+    chest: groove ? (fakie ? opposite(obstacle) : obstacle) : null,
+    trick: grindName(definition, { takeoffFakie: s.takeoffFakie, halfTurns, sighted }),
     time: 0,
     distance: 0,
   };
@@ -165,7 +174,15 @@ function placeOnRail(s: Skater, at: { point: Vector3; tangent: Vector3 }, speed:
   s.heading = fakie ? travel.negate() : travel;
 }
 
+/**
+ * Uscendo da un groove il corpo completa il giro cominciato entrando (ADR 0016): dal frontside si esce in fakie, dal backside in
+ * avanti. Va fatto prima di staccare: il volo comincia già in quel verso, così il mezzo giro non conta come spin.
+ */
 function endGrind(s: Skater, c: GrindContact, cause: GrindEndCause): void {
+  if (c.chest && cause !== "balance") {
+    s.fakie = !s.fakie;
+    s.heading = s.heading.negate();
+  }
   s.grind = null;
   s.grindRequest = null;
   s.events.emit("skater:grind-end", { trick: c.trick, cause, time: c.time, distance: c.distance });
@@ -174,9 +191,11 @@ function endGrind(s: Skater, c: GrindContact, cause: GrindEndCause): void {
 /** Si scende dalla curva dal lato in cui si pende: fermandosi (stall) o cadendo (equilibrio perso). */
 function dropOff(s: Skater, c: GrindContact, cause: "stall" | "balance"): void {
   const side = c.balance.value >= 0 ? "right" : "left";
-  const push = travelRight(s, c).scale(side === "right" ? DROP_OFF_SPEED : -DROP_OFF_SPEED);
+  const speed = c.chest && cause === "balance" && side !== c.obstacle ? GROOVE_FALL_SPEED : DROP_OFF_SPEED;
+  const push = travelRight(s, c).scale(side === "right" ? speed : -speed);
+  if (cause === "balance" && c.chest) s.heading = travelRight(s, c).scale(c.chest === "right" ? 1 : -1); // si cade di traverso, com'era il corpo
   endGrind(s, c, cause);
-  if (cause === "balance") s.bail({ cause: "balance", side });
-  else s.leaveGround();
+  if (cause === "stall") s.leaveGround();
+  else s.bail({ cause, side, ...(c.chest && { onto: side === c.chest ? "chest" : "back" }) });
   s.velocity.addInPlace(push);
 }

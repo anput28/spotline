@@ -35,6 +35,16 @@
       "page": 1,
       "level": 5,
       "contacts": { "back": -0.06, "front": 0.57 }
+    },
+    {
+      "id": "groove",
+      "name": "Frontside",
+      "backsideName": "Backside",
+      "family": "groove",
+      "direction": "neutral",
+      "page": 1,
+      "level": 3,
+      "contacts": { "back": -0.36, "front": 0.36 }
     }
   ]
 }

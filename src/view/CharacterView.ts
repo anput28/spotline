@@ -12,7 +12,7 @@ import { Ragdoll } from "./ragdoll";
 import { ANIMATION_TUNING, chooseClips, type ClipTargets, ClipMixer, CLIPS, type ClipName, CrossoverSteps, FROM_START, MIN_WEIGHT, ONE_SHOT, RESTART_WEIGHT } from "./characterAnimation";
 import { groundUnderFall, turnDownhill } from "./fallStance";
 import { HeadLook } from "./headLook";
-import { restOnTube, stanceOnRail } from "./grindStance";
+import { exitTurn, restOnTube, stanceOnRail } from "./grindStance";
 
 const GRIND_LEAN = 0.35; // inclinazione sul grind con equilibrio al limite (rad)
 const SETTLE_TIME = 0.28; // in quanto tempo il corpo si gira e si sposta agganciando o lasciando una curva (s)
@@ -52,11 +52,11 @@ export class CharacterView implements GameModule {
   private readonly crossover = new CrossoverSteps();
   private readonly look = new HeadLook();
   private ragdoll: Ragdoll | null = null;
-  /** La curva su cui sta, e da che parte del corpo ha l'ostacolo. */
+  /** La curva su cui sta, e da che parte dei pattini al contatto ha l'ostacolo: nei soul è anche il lato del corpo. */
   private grind: GrindContact | null = null;
   private bodyObstacle: Side = "right";
-  /** Quanto il corpo pende alla propria destra (rad). */
-  private lean = 0;
+  /** Quanto il corpo pende alla propria destra e, di traverso in un groove, in avanti (rad). */
+  private readonly lean = { right: 0, ahead: 0 };
   /** La caduta animata in corso: verso del corpo, pendenza e rialzo sulla superficie, e se ha toccato terra. */
   private falling: { ahead: Vector3; up: Vector3; lift: number; grounded: boolean } | null = null;
   /** Scarto dalla posizione e dall'orientamento giusti nel momento dell'aggancio o dell'uscita: si azzera in SETTLE_TIME. */
@@ -92,7 +92,7 @@ export class CharacterView implements GameModule {
       this.mixer.reset("idle"); // si rialza altrove: la posa della caduta non lo segue
       this.settling.time = Number.POSITIVE_INFINITY;
       this.body.position.y = 0;
-      this.lean = 0;
+      this.lean.right = this.lean.ahead = 0;
       this.look.weight = 0;
     });
   }
@@ -122,7 +122,7 @@ export class CharacterView implements GameModule {
       this.ragdoll.sync();
       this.avatar.followJoints();
       this.grind = null;
-      this.lean = 0;
+      this.lean.right = this.lean.ahead = 0;
       this.look.weight = 0;
       this.settling.time = Number.POSITIVE_INFINITY;
       return;
@@ -134,7 +134,7 @@ export class CharacterView implements GameModule {
     this.lastVelocity.copyFrom(s.velocity);
     const grind = s.state === "grinding" ? s.grind : null;
     this.placeRoot(grind, dt, s.state === "bailing" ? this.fallPlace(dt) : null);
-    this.body.rotation.z = 0;
+    this.body.rotation.x = this.body.rotation.z = 0;
     this.animate(dt);
     this.look.update(dt, s.watched, this.root);
     if (this.look.weight > MIN_WEIGHT) this.avatar.look(this.look.gaze, this.look.weight);
@@ -142,19 +142,26 @@ export class CharacterView implements GameModule {
     this.leanBody(grind, dt);
   }
 
-  /** Il personaggio sullo skater; anche nel grind chi arriva in fakie resta in fakie: girarsi sarebbe un altro trick. */
+  /**
+   * Il personaggio sullo skater. Anche nel grind chi arriva in fakie resta in fakie: girarsi sarebbe un altro trick. Nei groove invece
+   * sta di traverso, con il petto o la schiena verso l'ostacolo: entrando e uscendo fa due quarti di giro nello stesso verso.
+   */
   private placeRoot(grind: GrindContact | null, dt: number, fall: FallPlace | null): void {
     const s = this.skater;
-    const { position, ahead } = grind
-      ? stanceOnRail(grind.rail, grind.s, grind.speed >= 0 !== s.fakie ? 1 : -1, grind.base.contacts)
+    const chest = grind?.chest ?? null; // solo nei groove, dove il corpo è di traverso alla curva
+    const { position, ahead: along } = grind
+      ? stanceOnRail(grind.rail, grind.s, grind.speed >= 0 !== (s.fakie && !chest) ? 1 : -1, grind.base.contacts)
       : (fall ?? { position: s.feet, ahead: s.heading });
-    const right = Vector3.Cross(fall?.up ?? s.up, ahead).normalize();
+    const beside = Vector3.Cross(fall?.up ?? s.up, along).normalize();
+    const right = chest ? along.scale(chest === "right" ? -1 : 1) : beside;
+    const ahead = chest ? beside.scale(chest === "right" ? 1 : -1) : along;
     const rotation = Quaternion.RotationQuaternionFromAxis(right, Vector3.Cross(ahead, right).normalize(), ahead);
-    // in fakie la destra della marcia è la sinistra del corpo
+    // in fakie la destra della marcia è la sinistra del corpo; nei groove conta com'era girato al contatto (grindClip)
     if (grind) this.bodyObstacle = s.fakie ? opposite(grind.obstacle) : grind.obstacle;
-    if (grind) position.addInPlace(restOnTube(grind.rail, right, s.up, this.bodyObstacle));
+    if (grind) position.addInPlace(restOnTube(grind.rail, beside, s.up, chest ? grind.obstacle : this.bodyObstacle));
     if (grind !== this.grind || fall?.starting) {
-      this.startSettling(position, rotation, dt);
+      const leaving = this.grind?.chest && !grind && !fall ? this.grind.obstacle : null; // si esce da un groove
+      this.startSettling(position, rotation, dt, leaving);
       this.grind = grind;
     }
     const { shift, axis, angle } = this.settling;
@@ -187,7 +194,7 @@ export class CharacterView implements GameModule {
   }
 
   /** La simulazione aggancia e lascia la curva in un istante: il corpo parte da dov'era e ci arriva piano. */
-  private startSettling(position: Vector3, rotation: Quaternion, dt: number): void {
+  private startSettling(position: Vector3, rotation: Quaternion, dt: number, leavingGroove: Side | null): void {
     const shift = this.root.position.add(this.skater.velocity.scale(dt)).subtract(position);
     if (shift.length() > SETTLE_MAX) {
       this.settling.time = Number.POSITIVE_INFINITY;
@@ -198,13 +205,35 @@ export class CharacterView implements GameModule {
     let angle = 2 * half;
     let axis = angle > 1e-3 ? new Vector3(turn.x, turn.y, turn.z).normalize() : Vector3.Up();
     if (angle > Math.PI) [angle, axis] = [2 * Math.PI - angle, axis.negate()];
+    if (leavingGroove) {
+      // lo scarto è all'indietro rispetto al giro che resta da fare
+      const upright = Math.sign(Vector3.Dot(axis, this.skater.up)) || 1;
+      angle = -upright * exitTurn(-upright * angle, leavingGroove);
+    }
     Object.assign(this.settling, { time: 0, shift, axis, angle });
   }
 
-  /** Equilibrio positivo = pende a destra della marcia, che in fakie è la sinistra del corpo. Pende il corpo, non i pattini: quelli restano appoggiati all'ostacolo. */
+  /**
+   * Equilibrio positivo = pende a destra della marcia, che in fakie è la sinistra del corpo e in un groove è davanti o dietro.
+   * Pende il corpo, non i pattini: quelli restano appoggiati all'ostacolo.
+   */
   private leanBody(grind: GrindContact | null, dt: number): void {
-    this.lean = grind ? grind.balance.value * GRIND_LEAN * (this.skater.fakie ? -1 : 1) : this.lean * Math.exp(-dt / ANIMATION_TUNING.takeoffFade);
-    if (Math.abs(this.lean) > 1e-3) this.avatar.keepingFeet(() => (this.body.rotation.z = -this.lean));
+    const { lean } = this;
+    if (grind) {
+      const amount = grind.balance.value * GRIND_LEAN;
+      lean.right = grind.chest ? 0 : amount * (this.skater.fakie ? -1 : 1);
+      lean.ahead = grind.chest ? amount * (grind.chest === "right" ? 1 : -1) : 0;
+    } else {
+      const left = Math.exp(-dt / ANIMATION_TUNING.takeoffFade);
+      lean.right *= left;
+      lean.ahead *= left;
+    }
+    if (Math.hypot(lean.right, lean.ahead) > 1e-3) {
+      this.avatar.keepingFeet(() => {
+        this.body.rotation.x = lean.ahead;
+        this.body.rotation.z = -lean.right;
+      });
+    }
   }
 
   /** Fondendo due pose, le gambe possono allungarsi più di tutte e due: il corpo si alza di quanto i pattini affonderebbero. */
@@ -249,6 +278,7 @@ export class CharacterView implements GameModule {
 
   private animate(dt: number): void {
     const targets = this.chooseClips();
+    const fromGroove = this.skater.fall?.cause === "balance" && this.skater.fall.onto !== undefined;
     for (const clip of FROM_START) {
       if (targets.weights[clip] && this.mixer.weights[clip] < RESTART_WEIGHT) this.times[clip] = 0;
     }
@@ -259,7 +289,10 @@ export class CharacterView implements GameModule {
       const duration = this.avatar.duration(clip);
       if (duration <= 0) continue;
       let t = this.times[clip] + dt * (targets.speeds[clip] ?? 1);
-      if (FROM_GRIND.has(clip) && this.falling && !this.falling.grounded) t = Math.min(t, ANIMATION_TUNING.fallContact); // finché scende
+      if (this.falling && !this.falling.grounded) { // finché scende
+        if (FROM_GRIND.has(clip)) t = Math.min(t, ANIMATION_TUNING.fallContact);
+        else if (fromGroove && targets.weights[clip]) t = Math.min(t, ANIMATION_TUNING.grooveFallStart);
+      }
       this.times[clip] = ONE_SHOT.has(clip) ? Math.min(t, duration) : t % duration;
       if (weight > MIN_WEIGHT) entries.push({ name: clip, weight, time: Math.max(0, this.times[clip]) });
     }

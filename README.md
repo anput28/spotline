@@ -33,7 +33,7 @@ Il deploy su GitHub Pages avviene in automatico a ogni push su `main` o `alterna
 | Direzione del trick, insieme al tasto Soul, Groove o Grab | W A S D | Stick destro |
 | Salto (tieni premuto per caricarlo; sul grind, per uscire) | Spazio | A / Croce oppure LT / L2 |
 | Soul (in aria vicino a rail, ledge o coping) | Q | RB / R1 |
-| Groove (ancora senza trick) | E | RT / R2 |
+| Groove: Frontside, o Backside con i pattini all'indietro (in aria vicino a rail, ledge o coping) | E | RT / R2 |
 | Grab (ancora senza trick) | F | LB / L1 |
 | Inspector (solo sviluppo) | F2 | |
 | Debug livello: collisioni, linee di grind, partenza | F3 | |

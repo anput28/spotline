@@ -15,6 +15,8 @@ export interface GrindDefinition {
   readonly id: string;
   /** Nome del grind base (Book of Grinds). */
   readonly name: string;
+  /** Solo per i groove: il nome in backside, se non è "Backside" seguito dal nome. */
+  readonly backsideName?: string;
   readonly family: GrindFamily;
   readonly direction: Direction;
   /** 1, o 2 se si tiene premuto il tasto pagina 2. */
@@ -48,6 +50,9 @@ export function validateGrindCatalog(value: unknown): string[] {
     else if (ids.has(g.id)) errors.push(`${path}.id: ${g.id} già usato`);
     ids.add(g.id);
     if (typeof g.name !== "string" || !g.name) errors.push(`${path}.name: atteso un testo`);
+    if (g.backsideName !== undefined && (typeof g.backsideName !== "string" || !g.backsideName || g.family !== "groove")) {
+      errors.push(`${path}.backsideName: atteso un testo, solo nei groove`);
+    }
     if (!GRIND_FAMILIES.includes(g.family as GrindFamily)) errors.push(`${path}.family: atteso ${GRIND_FAMILIES.join(" | ")}`);
     if (!DIRECTIONS.includes(g.direction as Direction)) errors.push(`${path}.direction: atteso ${DIRECTIONS.join(" | ")}`);
     if (g.page !== 1 && g.page !== 2) errors.push(`${path}.page: atteso 1 o 2`);
