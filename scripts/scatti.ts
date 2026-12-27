@@ -197,6 +197,10 @@ const SEQUENCES: Sequence[] = (() => {
     ...[{ name: "giro-sinistra", side: "ArrowLeft" }, { name: "giro-destra", side: "ArrowRight" }].map(({ name, side }) => ({
       name, at: `${behind(0.12, 1)} ${start(0)}`, phases: [{ hold: free, seconds: 0.4 }, { hold: [side], seconds: 1 }, { hold: free, seconds: 1 }], from: 0.38, every: 0.15, gameCamera: true,
     })),
+    ...[{ name: "crossover-sinistra", side: "ArrowLeft" }, { name: "crossover-destra", side: "ArrowRight" }].flatMap(({ name, side }) => [
+      { name, at: `${behind(0.12, 1)} ${start(4)}`, phases: [{ hold: [...push, side], seconds: 1.5 }, { hold: free, seconds: 1 }], from: 0.3, every: 0.12, gameCamera: true },
+      { name: `${name}-fakie`, at: `${behind(0.12, 1)} ${startFakie(4)}`, phases: [{ hold: [...back, side], seconds: 1.5 }, { hold: free, seconds: 1 }], from: 0.3, every: 0.12, fakie: true },
+    ]),
     { name: "spinta", at: start(4), phases: [{ hold: push, seconds: 2.5 }], from: 0.7, every: 0.15 },
     { name: "spinta-fakie", at: startFakie(4), phases: [{ hold: back, seconds: 2.5 }], from: 0.7, every: 0.17, fakie: true },
     { name: "frenata", at: start(6), phases: [{ hold: free, seconds: 0.5 }, { hold: back, seconds: 0.85 }], from: 0.45, every: 0.1 },

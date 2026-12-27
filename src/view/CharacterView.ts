@@ -8,7 +8,7 @@ import type { Skater } from "../sim/skater/Skater";
 import type { GrindContact } from "../sim/skater/states/grinding";
 import type { Avatar } from "./avatar";
 import { Ragdoll } from "./ragdoll";
-import { ANIMATION_TUNING, chooseClips, type ClipTargets, ClipMixer, CLIPS, type ClipName, FROM_START, MIN_WEIGHT, type ObstacleSide, ONE_SHOT, RESTART_WEIGHT } from "./characterAnimation";
+import { ANIMATION_TUNING, chooseClips, type ClipTargets, ClipMixer, CLIPS, type ClipName, CrossoverSteps, FROM_START, MIN_WEIGHT, type ObstacleSide, ONE_SHOT, RESTART_WEIGHT } from "./characterAnimation";
 import { groundUnderFall, turnDownhill } from "./fallStance";
 import { obstacleSide, restOnTube, stanceOnRail } from "./grindStance";
 
@@ -47,6 +47,7 @@ export class CharacterView implements GameModule {
   private sinceLanding = Number.POSITIVE_INFINITY;
   /** Mezzi giri dell'ultimo volo (con segno), per l'atterraggio. */
   private spinLanded = 0;
+  private readonly crossover = new CrossoverSteps();
   private ragdoll: Ragdoll | null = null;
   /** La curva su cui sta e da che parte ha l'ostacolo: si decide all'aggancio. */
   private grind: GrindContact | null = null;
@@ -111,6 +112,7 @@ export class CharacterView implements GameModule {
     this.sinceLanding += dt;
     // toccata terra o un rail il salto è finito: chi poi lascia un bordo non stacca di nuovo
     this.sinceJump = s.state === "airborne" ? this.sinceJump + dt : Number.POSITIVE_INFINITY;
+    this.stepCrossover(dt);
     if (this.chooseClips().inert) {
       this.ragdoll ??= this.startRagdoll();
       this.ragdoll.sync();
@@ -207,6 +209,14 @@ export class CharacterView implements GameModule {
     else this.body.position.y = lift * Math.exp(-dt / ANIMATION_TUNING.fade); // staccandosi da terra torna a zero piano
   }
 
+  private stepCrossover(dt: number): void {
+    const s = this.skater;
+    const clip = CLIPS.filter((c) => c.startsWith("crossover")).reduce((a, b) => (this.mixer.weights[b] > this.mixer.weights[a] ? b : a));
+    const busy = s.drive.kind === "brake" || s.jumpCharge > 0 || this.sinceLanding < ANIMATION_TUNING.landHold;
+    const phase = this.times[clip] / (this.avatar.duration(clip) || 1);
+    this.crossover.update(dt, { rolling: s.state === "rolling", busy, speed: s.speed, turning: s.turning, groundNormalY: s.groundNormal.y }, phase);
+  }
+
   private chooseClips(): ClipTargets {
     const s = this.skater;
     return chooseClips({
@@ -216,6 +226,7 @@ export class CharacterView implements GameModule {
       maxPushSpeed: s.tuning.movement.maxPushSpeed,
       drive: s.drive,
       turning: s.turning,
+      crossover: this.crossover.side,
       jumpCharge: s.jumpChargeRatio,
       spinCharge: s.spinCharge,
       spinRate: s.spinRate,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ANIMATION_TUNING, chooseClips, ClipMixer, type SkaterSnapshot } from "./characterAnimation";
+import { ANIMATION_TUNING, chooseClips, ClipMixer, CrossoverSteps, type SkaterSnapshot } from "./characterAnimation";
 
 const base: SkaterSnapshot = {
   state: "rolling",
@@ -8,6 +8,7 @@ const base: SkaterSnapshot = {
   maxPushSpeed: 8,
   drive: { kind: "none", amount: 0 },
   turning: 0,
+  crossover: 0,
   jumpCharge: 0,
   spinCharge: 0,
   spinRate: 0,
@@ -53,6 +54,65 @@ describe("animazioni del personaggio", () => {
       expect(chooseClips({ ...base, turning: FULL, speed: 2 }).weights).not.toHaveProperty("turn_right");
       expect(chooseClips({ ...base, turning: FULL, drive: { kind: "push", amount: 1 } }).weights).toEqual({ push: 1 });
       expect(chooseClips({ ...base, turning: FULL, jumpCharge: 1 }).weights).toMatchObject({ turn_right: 0, jump_charge: 1 });
+    });
+  });
+
+  describe("crossover", () => {
+    const tight = { rolling: true, busy: false, speed: 5, turning: 2, groundNormalY: 1 };
+    /** Tiene la situazione per un po', con il passo a un certo punto del ciclo (0-1). */
+    const hold = (steps: CrossoverSteps, seconds: number, now: Partial<typeof tight> = {}, phase = 0.5) => {
+      for (let t = 0; t < seconds; t += 1 / 60) steps.update(1 / 60, { ...tight, ...now }, phase);
+      return steps.side;
+    };
+
+    it("parte in una curva stretta tenuta per un attimo, dalla parte della curva", () => {
+      expect(hold(new CrossoverSteps(), 0.1)).toBe(0);
+      expect(hold(new CrossoverSteps(), 0.5)).toBe(1);
+      expect(hold(new CrossoverSteps(), 0.5, { turning: -2 })).toBe(-1);
+    });
+
+    it.each([
+      ["su una rampa", { groundNormalY: 0.95 }],
+      ["da fermo", { speed: 0.3 }],
+      ["in una curva larga", { turning: 0.5 }],
+      ["mentre frena, atterra o carica il salto", { busy: true }],
+    ])("non parte %s", (_, now) => {
+      expect(hold(new CrossoverSteps(), 1, now)).toBe(0);
+    });
+
+    it("lasciando la curva a gambe incrociate finisce il passo, poi torna a scorrere", () => {
+      const steps = new CrossoverSteps();
+      hold(steps, 0.5);
+      expect(hold(steps, 0.3, { turning: 0 }, 0.5)).toBe(1);
+      expect(hold(steps, 0.02, { turning: 0 }, 0.97)).toBe(0);
+    });
+
+    it("cambiando curva finisce il passo prima di incrociare dall'altra parte", () => {
+      const steps = new CrossoverSteps();
+      hold(steps, 0.5);
+      expect(hold(steps, 0.4, { turning: -2 }, 0.5)).toBe(1);
+      expect(hold(steps, 0.3, { turning: -2 }, 0.02)).toBe(-1);
+    });
+
+    it("se lascia terra smette subito", () => {
+      const steps = new CrossoverSteps();
+      hold(steps, 0.5);
+      expect(hold(steps, 0.02, { rolling: false }, 0.5)).toBe(0);
+    });
+
+    it("prende il posto della spinta; in fakie la curva a destra sta alla sinistra del corpo", () => {
+      const moving = { ...base, speed: 5, crossover: 1 } as const;
+      expect(chooseClips(moving).weights).toEqual({ crossover_right: 1 });
+      expect(chooseClips({ ...moving, drive: { kind: "push", amount: 1 } }).weights).toEqual({ crossover_right: 1 });
+      expect(chooseClips({ ...moving, crossover: -1 }).weights).toEqual({ crossover_left: 1 });
+      expect(chooseClips({ ...moving, fakie: true }).weights).toEqual({ crossover_left_fakie: 1 });
+      expect(chooseClips({ ...moving, fakie: true, crossover: -1 }).weights).toEqual({ crossover_right_fakie: 1 });
+      expect(chooseClips({ ...moving, drive: { kind: "brake", amount: 1 } }).weights).toEqual({ brake: 1 });
+    });
+
+    it("più va veloce, più i passi sono rapidi", () => {
+      const speed = (v: number) => chooseClips({ ...base, speed: v, crossover: 1 }).speeds.crossover_right!;
+      expect(speed(7)).toBeGreaterThan(speed(2));
     });
   });
 

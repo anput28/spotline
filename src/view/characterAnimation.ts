@@ -13,6 +13,10 @@ export const CLIPS = [
   "idle",
   "turn_left",
   "turn_right",
+  "crossover_left",
+  "crossover_right",
+  "crossover_left_fakie",
+  "crossover_right_fakie",
   "glide_slow",
   "glide_fast",
   "glide_fakie",
@@ -77,7 +81,20 @@ export const MIN_WEIGHT = 1e-3;
  * subito, mentre si vede ancora (sopra RESTART_WEIGHT), continua da dov'era: ripartire darebbe uno scatto.
  */
 export const RESTART_WEIGHT = 0.02;
-export const FROM_START: ReadonlySet<ClipName> = new Set(["turn_left", "turn_right", "push", "push_fakie", "bail_knees", "bail_back", "bail_grind", "bail_grind_mirror"]);
+export const FROM_START: ReadonlySet<ClipName> = new Set([
+  "turn_left",
+  "turn_right",
+  "crossover_left",
+  "crossover_right",
+  "crossover_left_fakie",
+  "crossover_right_fakie",
+  "push",
+  "push_fakie",
+  "bail_knees",
+  "bail_back",
+  "bail_grind",
+  "bail_grind_mirror",
+]);
 
 /** Quello che serve per scegliere le animazioni: letto dalla simulazione. */
 export interface SkaterSnapshot {
@@ -88,6 +105,8 @@ export interface SkaterSnapshot {
   drive: SkaterDrive;
   /** Velocità con cui si gira a terra (rad/s, positiva a destra). */
   turning: number;
+  /** Da che parte sta incrociando i pattini (CrossoverSteps). */
+  crossover: CurveSide;
   /** Carica del salto da 0 a 1. */
   jumpCharge: number;
   /** Carica dello spin da -1 (a sinistra) a 1 (a destra). */
@@ -105,6 +124,9 @@ export interface SkaterSnapshot {
   /** Com'è cominciata l'ultima caduta: conta solo mentre cade. */
   fall: Fall | null;
 }
+
+/** Da che parte della marcia va la curva: -1 a sinistra, 1 a destra, 0 nessuna. */
+export type CurveSide = -1 | 0 | 1;
 
 /** Da che parte del corpo sta l'ostacolo (in fakie è il contrario che dalla marcia); un rail stretto non ha un lato e vale come a destra. */
 export type ObstacleSide = "left" | "right";
@@ -124,6 +146,18 @@ export const ANIMATION_TUNING = {
   turnStepRate: (175 * Math.PI) / 180,
   /** Girando da fermo più piano di così i passi sono solo accennati (rad/s). */
   turnFullRate: 1,
+  /** Crossover: da che velocità (m/s), quanto stretta dev'essere la curva (rad/s) e da quanto tempo tenuta (s). */
+  crossoverSpeed: 1.5,
+  crossoverTurn: 1,
+  crossoverDelay: 0.25,
+  /** Solo in piano: quanto può pendere il terreno (componente verticale della normale, circa 8 gradi). */
+  crossoverFlat: 0.99,
+  /** Parte del ciclo, attorno al suo inizio, in cui le gambe non sono incrociate e si può smettere. */
+  crossoverOpenUntil: 0.15,
+  crossoverOpenFrom: 0.95,
+  /** Velocità dei passi a bassa e ad alta velocità. */
+  crossoverSlow: 0.9,
+  crossoverFast: 1.3,
   /** Velocità della spinta a bassa e ad alta velocità. */
   pushSlow: 0.8,
   pushFast: 1.35,
@@ -171,6 +205,11 @@ function spinLandClip(direction: number, fakie: boolean): ClipName {
   return direction > 0 ? "spin_land_mirror" : "spin_land";
 }
 
+/** Il crossover dalla parte del corpo verso cui va la curva: in fakie è il contrario che dalla marcia. */
+function crossoverClip(curve: CurveSide, fakie: boolean): ClipName {
+  return inStance(curve > 0 !== fakie ? "crossover_right" : "crossover_left", fakie);
+}
+
 /** La caduta animata: nel grind dal lato in cui pendeva, altrimenti secondo il verso di marcia. */
 function fallClip(fall: Fall | null, fakie: boolean): ClipName {
   if (fall?.cause !== "balance") return fakie ? "bail_back" : "bail_knees";
@@ -205,7 +244,7 @@ export function chooseClips(s: SkaterSnapshot, t = ANIMATION_TUNING): ClipTarget
     weights[inStance("land_impact", s.fakie)] = 1;
   } else if (landing) {
     weights[inStance("land_recover", s.fakie)] = 1;
-  } else if (s.drive.kind === "push") {
+  } else if (s.drive.kind === "push" && s.crossover === 0) {
     const clip = inStance("push", s.fakie);
     const ratio = s.maxPushSpeed > 0 ? Math.min(1, s.speed / s.maxPushSpeed) : 1;
     weights[clip] = 1;
@@ -219,6 +258,11 @@ export function chooseClips(s: SkaterSnapshot, t = ANIMATION_TUNING): ClipTarget
       if (stepping > 0) rest[s.turning < 0 ? "turn_left" : "turn_right"] = stepping;
       // quando smette di girare il passo si ferma, e sfumando il pattino si posa
       speeds.turn_left = speeds.turn_right = Math.abs(s.turning) / t.turnStepRate;
+    }
+    else if (s.crossover !== 0) {
+      const clip = crossoverClip(s.crossover, s.fakie);
+      rest[clip] = 1;
+      speeds[clip] = t.crossoverSlow + (t.crossoverFast - t.crossoverSlow) * (s.maxPushSpeed > 0 ? clamp01(s.speed / s.maxPushSpeed) : 1);
     }
     else if (s.fakie) rest.glide_fakie = 1;
     else {
@@ -241,6 +285,39 @@ export function chooseClips(s: SkaterSnapshot, t = ANIMATION_TUNING): ClipTarget
     if (coiled > 0) weights[spinClip("spin_windup", s.spinCharge, s.fakie)] = crouch * coiled;
   }
   return { weights, speeds, fade: landing ? t.landFade : t.fade, inert: false };
+}
+
+/** Com'è la curva in questo momento. */
+export interface CurveSnapshot {
+  rolling: boolean;
+  /** Sta frenando, atterrando o caricando il salto. */
+  busy: boolean;
+  speed: number;
+  /** Velocità di rotazione a terra (rad/s, positiva a destra). */
+  turning: number;
+  /** Componente verticale della normale del terreno: 1 in piano. */
+  groundNormalY: number;
+}
+
+/**
+ * Quando incrociare i pattini: in piano, in una curva stretta tenuta per un attimo. Un passo cominciato si finisce, perché
+ * sfumando a gambe incrociate i pattini si attraverserebbero.
+ */
+export class CrossoverSteps {
+  side: CurveSide = 0;
+  private wanted: CurveSide = 0;
+  private held = 0;
+
+  /** @param phase a che punto è il ciclo dei passi (0-1) */
+  update(dt: number, now: CurveSnapshot, phase: number, t = ANIMATION_TUNING): void {
+    const tight = !now.busy && now.speed >= t.crossoverSpeed && now.groundNormalY >= t.crossoverFlat && Math.abs(now.turning) >= t.crossoverTurn;
+    const wanted = now.rolling && tight ? (Math.sign(now.turning) as CurveSide) : 0;
+    this.held = wanted !== 0 && wanted === this.wanted ? this.held + dt : 0;
+    this.wanted = wanted;
+    const open = phase <= t.crossoverOpenUntil || phase >= t.crossoverOpenFrom;
+    if (!now.rolling || now.speed < t.idleSpeed || (this.side !== wanted && open)) this.side = 0;
+    if (this.side === 0 && this.held >= t.crossoverDelay) this.side = wanted;
+  }
 }
 
 /** Una posa che si sta lasciando: l'animazione è già ripartita, ma quella vecchia resta ferma qui e sfuma. */

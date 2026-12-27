@@ -31,7 +31,8 @@ N.MACRO.update(age=0.45, muscle=0.45, weight=0.36, height=0.5, proportions=0.7)
 HEAD_SCALE = 1.14
 
 # le animazioni che il gioco usa (CLIPS in src/view/characterAnimation.ts): se ne manca una, `npm run assets` la segnala
-CLIPS = {"idle", "turn_left", "turn_right", "glide_slow", "glide_fast", "glide_fakie", "push", "push_fakie", "brake", "brake_fakie", "jump_charge",
+CLIPS = {"idle", "turn_left", "turn_right", "crossover_left", "crossover_right",
+         "crossover_left_fakie", "crossover_right_fakie", "glide_slow", "glide_fast", "glide_fakie", "push", "push_fakie", "brake", "brake_fakie", "jump_charge",
          "jump_charge_fakie", "jump_takeoff", "jump_takeoff_fakie", "air", "air_fakie", "land_impact", "land_impact_fakie",
          "land_recover", "land_recover_fakie", "spin_windup", "spin_windup_fakie", "spin_windup_mirror", "spin_windup_mirror_fakie",
          "spin_rotate", "spin_rotate_fakie", "spin_rotate_mirror", "spin_rotate_mirror_fakie", "spin_land", "spin_land_mirror",
@@ -41,7 +42,7 @@ CLIPS = {"idle", "turn_left", "turn_right", "glide_slow", "glide_fast", "glide_f
 FALLS = {"bail_knees": 0, "bail_back": 0, "bail_grind": 9, "bail_grind_mirror": 9}
 
 # gradi di apertura delle braccia (sinistra, destra), dove le maniche entrerebbero nelle cosce (controlla_vestiti.py)
-OPEN_ARMS = {"push": (17, 17), "land_impact": (13, 13), "land_recover": (13, 13)}
+OPEN_ARMS = {"push": (17, 17), "land_impact": (13, 13), "land_recover": (13, 13), "crossover_right_fakie": (0, 16)}
 
 COLORS = {
     "pelle": "#D09A74", "capelli": "#35231F", "barba": "#67483A", "occhi": "#17100F", "labbra": "#B0705A",

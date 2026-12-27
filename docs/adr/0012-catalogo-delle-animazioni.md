@@ -37,7 +37,7 @@ Come si producono le animazioni, comuni a tutti i personaggi, lo dice l'ADR 0013
 | 8b | `turn_left`, `turn_right` | ciclo | Si gira da fermo a passetti: un pattino resta in appoggio, l'altro si alza e va avanti nella curva (Angelo, 2026-12-27). | sinistra o destra da fermo, al ritmo della rotazione |
 | 9 | `brake`, `brake_fakie` | fusione | Frenate a T, in avanti e in fakie: il piede trascinato di traverso dietro (o davanti, in fakie) al piede che porta il peso. | secondo quanto è premuto il comando |
 | 10 | `carve_left`, `carve_right`, `carve_fakie_left`, `carve_fakie_right` | fusione | Curva in appoggio: inclinazione e ginocchia piegate che crescono con la stretta della curva. | secondo la curva |
-| 11 | `crossover_left`, `crossover_right` | ciclo | Incroci: nelle curve strette e veloci il piede esterno passa sopra quello interno e spinge. | curva stretta e veloce |
+| 11 | `crossover_left`, `crossover_right` e varianti `_fakie` | ciclo | Incroci: nelle curve strette il piede esterno passa davanti a quello interno e si appoggia all'interno; l'altro spinge da sotto. Il lato è quello del corpo verso cui va la curva. | curva stretta tenuta per un attimo, in piano e in movimento, anche spingendo; mai su una rampa (Angelo, 2026-12-27) |
 | 12 | `stumble` | una volta | Barcolla e si riprende senza cadere. | atterraggio sporco e **urti leggeri** |
 
 #### Salti e spin

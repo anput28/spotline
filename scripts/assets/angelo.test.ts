@@ -126,17 +126,44 @@ describe.each([
     }
   });
 
-  it("i pattini non si toccano", () => {
-    // un punto per ogni cubetto di un centimetro e mezzo: basta per la distanza e il confronto resta veloce
-    const sparse = (points: number[][]) => [...new Map(points.map((p) => [p.map((x) => Math.round(x / 0.015)).join(), p])).values()];
-    let nearest = Number.POSITIVE_INFINITY;
+  it("i pattini non si toccano", { timeout: 30_000 }, () => {
+    expect(skateGap(frames)).toBeGreaterThan(0.02);
+  });
+});
+
+describe.each([
+  { clip: "crossover_left", side: 1, inside: "l", outside: "r" },
+  { clip: "crossover_right", side: -1, inside: "r", outside: "l" },
+  { clip: "crossover_left_fakie", side: 1, inside: "l", outside: "r" },
+  { clip: "crossover_right_fakie", side: -1, inside: "r", outside: "l" },
+] as const)("Angelo pubblicato, $clip", ({ clip, side, inside, outside }) => {
+  const frames = framesOf(published, clip);
+  /** Quanto il pattino esterno sta più in fuori di quello interno: negativo a gambe incrociate (m). */
+  const apart = (frame: Frame) => (frame.bone(`foot_${inside}`)[0] - frame.bone(`foot_${outside}`)[0]) * side;
+
+  it("comincia a gambe aperte, le incrocia con l'esterno davanti e le riapre", () => {
+    expect(apart(frames[0])).toBeGreaterThan(0.2);
+    expect(apart(frames.at(-1)!)).toBeCloseTo(apart(frames[0]), 2);
+    const crossed = frames.filter((frame) => apart(frame) < -0.1);
+    expect(crossed.length).toBeGreaterThan(3);
+    for (const frame of crossed) expect(frame.bone(`foot_${outside}`)[2]).toBeGreaterThan(frame.bone(`foot_${inside}`)[2] + 0.15);
+  });
+
+  it("un pattino è sempre in appoggio, nessuno affonda, e si alzano tutti e due", () => {
     for (const frame of frames) {
-      const right = sparse(frame.skateSurface("r"));
-      for (const [x, y, z] of sparse(frame.skateSurface("l"))) {
-        for (const [a, b, c] of right) nearest = Math.min(nearest, (x - a) ** 2 + (y - b) ** 2 + (z - c) ** 2);
-      }
+      const lowest = Math.min(frame.skate("l")[1], frame.skate("r")[1]);
+      expect(lowest).toBeGreaterThan(-0.004);
+      expect(lowest).toBeLessThan(0.004);
     }
-    expect(Math.sqrt(nearest)).toBeGreaterThan(0.02);
+    for (const foot of ["l", "r"] as const) expect(Math.max(...frames.map((frame) => frame.skate(foot)[1]))).toBeGreaterThan(0.03);
+  });
+
+  it("il corpo pende verso l'interno della curva", () => {
+    for (const frame of frames) expect((frame.bone("head")[0] - (frame.bone("foot_l")[0] + frame.bone("foot_r")[0]) / 2) * side).toBeGreaterThan(0.08);
+  });
+
+  it("i pattini non si toccano", { timeout: 30_000 }, () => {
+    expect(skateGap(frames)).toBeGreaterThan(0.015);
   });
 });
 
@@ -393,6 +420,23 @@ describe.each([
 function extension(frame: Frame, side: string): number {
   const [hip, knee, ankle] = ["thigh", "calf", "foot"].map((bone) => frame.bone(`${bone}_${side}`));
   return distance(hip, ankle) / (distance(hip, knee) + distance(knee, ankle));
+}
+
+/** La distanza minima tra i due pattini in tutta l'animazione (m). */
+function skateGap(frames: readonly Frame[]): number {
+  // un punto per ogni cubetto di un centimetro e mezzo: basta per la distanza e il confronto resta veloce. Il pattino è rigido: i punti si scelgono una volta
+  const chosen = (["l", "r"] as const).map((side) => [...new Map(frames[0].skateSurface(side).map((p, i) => [p.map((x) => Math.round(x / 0.015)).join(), i])).values()]);
+  let nearest = Number.POSITIVE_INFINITY;
+  for (const frame of frames) {
+    const [left, right] = (["l", "r"] as const).map((side, k) => {
+      const points = frame.skateSurface(side);
+      return chosen[k].map((i) => points[i]);
+    });
+    for (const [x, y, z] of left) {
+      for (const [a, b, c] of right) nearest = Math.min(nearest, (x - a) ** 2 + (y - b) ** 2 + (z - c) ** 2);
+    }
+  }
+  return Math.sqrt(nearest);
 }
 
 function step(from: Frame, to: Frame, bone: string): number[] {

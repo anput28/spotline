@@ -181,23 +181,45 @@ def build(arm, ns):
     make_action(arm, "carve_fakie_right", [(0, mirror_pose(fakie(carve_left(0)))), (20, mirror_pose(fakie(carve_left(1)))),
                                            (40, mirror_pose(fakie(carve_left(-1))))], 60)
 
-    # crossover: curva a sinistra stretta. Il destro (esterno) passa sopra il sinistro e appoggia;
-    # il sinistro spinge di sotto verso l'esterno e torna avanti. Sul posto.
-    lean = merge(hips(0.05, 0.03, -0.22, 16, 6, 6), back(18, 8, -14, -16))
+    # crossover: curva stretta a sinistra, sul posto. L'esterno (destro) spinge in fuori, passa davanti alla punta
+    # dell'altro e si appoggia all'interno; il sinistro spinge da sotto, si stacca e rientra passando dietro. Comincia a
+    # gambe aperte, vicino alla posa di chi scorre. Tutto il corpo pende nella curva, con i pattini sullo spigolo.
+    EDGE = 11  # inclinazione dei pattini (gradi)
+    # fotogramma: sinistro (x, y, quanto è alzato), destro, quanto l'incrocio è chiuso (0-1, per busto e braccia)
+    CROSSOVER = [
+        (0, (0.165, -0.060, 0), (-0.170, 0.060, 0), 0.0), (3, (0.135, -0.030, 0), (-0.230, 0.120, 0), 0.1),
+        (6, (0.100, 0.005, 0), (-0.215, 0.060, 0.06), 0.35), (9, (0.055, 0.060, 0), (-0.125, -0.175, 0.10), 0.65),
+        (12, (0.005, 0.105, 0), (0.035, -0.280, 0.09), 0.9), (15, (-0.050, 0.140, 0), (0.160, -0.190, 0), 1.0),
+        (18, (-0.110, 0.180, 0), (0.135, -0.175, 0), 0.9), (21, (-0.085, 0.265, 0.05), (0.095, -0.160, 0), 0.65),
+        (24, (0.050, 0.260, 0.07), (0.025, -0.130, 0), 0.35), (27, (0.155, 0.090, 0.045), (-0.075, -0.040, 0), 0.1),
+    ]
 
-    def xo(lf, rf, sw):
-        return add(merge(base, lean, lf, rf, arms((-20 + 16 * sw, 26, -6, -46), (-30 - 16 * sw, 22, -10, -50))),
-                   torso(12 + 6 * sw))
-    L0 = {"foot_ik.L": {"loc": (0.13, -0.05, 0.17), "rot": (0, 16, 12)}}
-    R0 = {"foot_ik.R": {"loc": (-0.10, 0.08, 0.17), "rot": (0, 16, -4)}}
-    R_up = {"foot_ik.R": {"loc": (0.04, -0.06, 0.29), "rot": (-6, 6, 8)}}
-    R_cross = {"foot_ik.R": {"loc": (0.20, -0.12, 0.17), "rot": (0, 16, 14)}}
-    L_under = {"foot_ik.L": {"loc": (-0.02, 0.12, 0.17), "rot": (0, -14, 4)}}
-    L_up = {"foot_ik.L": {"loc": (0.08, 0.10, 0.27), "rot": (6, 0, 8)}}
-    keys = [(0, xo(L0, R0, 0)), (6, xo(L0, R_up, 0.6)), (12, xo(L_under, R_cross, 1)), (18, xo(L_up, R_cross, 0.3)),
-            (24, xo(L0, {"foot_ik.R": {"loc": (-0.04, 0.02, 0.17), "rot": (0, 16, 4)}}, -0.4))]
-    make_action(arm, "crossover_left", keys, 30)
-    make_action(arm, "crossover_right", [(f, mirror_pose(p)) for f, p in keys], 30)
+    def crossing(left, right, c, drift):
+        """drift: di quanto girare i pattini in appoggio, che scorrono anche in fuori (gradi)."""
+        def skate(x, y, lift, pitch):
+            return {"loc": (x, y, 0.17 + lift), "rot": (pitch * lift / 0.07, EDGE, drift)}
+        return {"hips": {"loc": (0.085, 0.03, -0.20 - 0.015 * math.sin(math.pi * c)), "rot": (15, 7, 6 + 5 * c)},
+                "foot_ik.L": skate(*left, 5), "foot_ik.R": skate(*right, -5)}
+
+    def crossover(c):
+        """Busto e braccia in avanti: il braccio esterno viene avanti quando la gamba esterna va indietro."""
+        return merge(back(16, 7, -13, -15), {
+            "spine": (16, 5, 4), "chest": (7, 4, 8 - 6 * c), "neck": (-13, -5, 3), "head": (-15, -6, 4),
+            "upper_arm.L": (14 - 30 * c, 34, 4), "forearm.L": (-36 - 8 * c, 0, 0),
+            "upper_arm.R": (-46 + 34 * c, -30, 8), "forearm.R": (-52 + 8 * c, 0, 0)})
+
+    def crossover_fakie(c, side):
+        """Come nella spinta in fakie: spalle e sguardo oltre la spalla sinistra, da qualunque parte vada la curva."""
+        return merge(look_back, {
+            "spine": (13, 5 * side, 8), "chest": (4, 4 * side, 22),
+            "upper_arm.L": (6 + 6 * c, 26, 6), "forearm.L": (-38, 0, 0), "upper_arm.R": (-34 - 8 * c, -30, 6), "forearm.R": (-42, 0, 0)})
+    ahead = [(f, merge(base, crossing(left, right, c, -4), crossover(c))) for f, left, right, c in CROSSOVER]
+    make_action(arm, "crossover_left", ahead, 30, flow=True)
+    make_action(arm, "crossover_right", [(f, mirror_pose(p)) for f, p in ahead], 30, flow=True)
+    for name, side in (("crossover_left_fakie", 1), ("crossover_right_fakie", -1)):
+        legs = [(f, crossing(left, right, c, 4), c) for f, left, right, c in CROSSOVER]
+        make_action(arm, name, [(f, merge(base, p if side > 0 else mirror_pose(p), crossover_fakie(c, side))) for f, p, c in legs], 30,
+                    flow=True, shoulders=FAKIE_SHOULDERS, gaze=FAKIE_GAZE)
 
     # stumble: un pattino si impunta, il corpo va avanti, le braccia si agitano, il destro fa un passo e si riprende
     s1 = add(merge(glide0, hips(0.02, -0.04, -0.12, 26, -4, 6), back(28, 10, -24, -20),
