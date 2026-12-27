@@ -8,6 +8,9 @@ const base: SkaterSnapshot = {
   maxPushSpeed: 8,
   drive: { kind: "none", amount: 0 },
   jumpCharge: 0,
+  spinCharge: 0,
+  spinRate: 0,
+  spinLanded: 0,
   sinceJump: Number.POSITIVE_INFINITY,
   sinceLanding: Number.POSITIVE_INFINITY,
   obstacle: "right",
@@ -65,6 +68,61 @@ describe("animazioni del personaggio", () => {
   it("chi lascia un bordo senza saltare va subito in volo", () => {
     expect(chooseClips({ ...base, state: "airborne", sinceJump: Number.POSITIVE_INFINITY }).weights).toEqual({ air: 1 });
     expect(chooseClips({ ...base, state: "airborne", fakie: true, sinceJump: Number.POSITIVE_INFINITY }).weights).toEqual({ air_fakie: 1 });
+  });
+
+  describe("spin", () => {
+    const FAST = 3 * Math.PI; // 540 gradi al secondo
+
+    it("la carica torce il busto dalla parte dello spin, tanto quanto è carico", () => {
+      const charging = { ...base, speed: 4, jumpCharge: 1 };
+      expect(chooseClips({ ...charging, spinCharge: -1 }).weights).toMatchObject({ spin_windup: 1, jump_charge: 0 });
+      expect(chooseClips({ ...charging, spinCharge: 1 }).weights).toMatchObject({ spin_windup_mirror: 1, jump_charge: 0 });
+      expect(chooseClips({ ...charging, spinCharge: 0.25 }).weights).toMatchObject({ spin_windup_mirror: 0.25, jump_charge: 0.75 });
+      expect(chooseClips({ ...charging, fakie: true, spinCharge: -1 }).weights).toMatchObject({ spin_windup_fakie: 1 });
+      expect(chooseClips({ ...charging, fakie: true, spinCharge: 1 }).weights).toMatchObject({ spin_windup_mirror_fakie: 1 });
+    });
+
+    it.each([
+      { spinRate: -FAST, fakie: false, clip: "spin_rotate" },
+      { spinRate: FAST, fakie: false, clip: "spin_rotate_mirror" },
+      { spinRate: -FAST, fakie: true, clip: "spin_rotate_fakie" },
+      { spinRate: FAST, fakie: true, clip: "spin_rotate_mirror_fakie" },
+    ])("ruotando in volo si raccoglie: $clip", ({ spinRate, fakie, clip }) => {
+      const spinning = { ...base, state: "airborne", spinRate, fakie } as const;
+      expect(chooseClips(spinning).weights).toEqual({ [clip]: 1 });
+      expect(chooseClips({ ...spinning, sinceJump: 0.5 }).weights).toEqual({ [clip]: 1 });
+    });
+
+    it("prima di raccogliersi stacca con le gambe distese; finita la rotazione torna al volo", () => {
+      const jumping = { ...base, state: "airborne", spinRate: FAST } as const;
+      expect(chooseClips({ ...jumping, sinceJump: 0.05 }).weights).toEqual({ jump_takeoff: 1 });
+      expect(chooseClips({ ...jumping, sinceJump: 0.5, spinRate: 0 }).weights).toEqual({ air: 1 });
+    });
+
+    it.each([
+      { spinLanded: -2, fakie: false, clip: "spin_land" },
+      { spinLanded: 2, fakie: false, clip: "spin_land_mirror" },
+      { spinLanded: -1, fakie: true, clip: "spin_land_fakie" },
+      { spinLanded: 3, fakie: true, clip: "spin_land_fakie" },
+    ])("dopo $spinLanded mezzi giri le braccia fermano la rotazione: $clip", ({ spinLanded, fakie, clip }) => {
+      const landed = { ...base, speed: 4, spinLanded, fakie };
+      expect(chooseClips({ ...landed, sinceLanding: 0.05 }).weights).toEqual({ [clip]: 1 });
+      expect(chooseClips({ ...landed, sinceLanding: 0.4 }).weights).toEqual({ [clip]: 1 });
+      expect(chooseClips({ ...landed, sinceLanding: 2 }).weights).not.toHaveProperty(clip);
+    });
+
+    it("i pesi hanno sempre somma 1", () => {
+      for (const fakie of [false, true]) {
+        for (const spin of [-1, -0.4, 0, 0.4, 1]) {
+          for (const state of ["rolling", "airborne"] as const) {
+            for (const since of [0, 0.12, 0.2, 0.3, 1]) {
+              const { weights } = chooseClips({ ...base, speed: 4, state, fakie, jumpCharge: Math.abs(spin), spinCharge: spin, spinRate: spin * FAST, spinLanded: Math.sign(spin), sinceJump: since, sinceLanding: since });
+              expect(Object.values(weights).reduce((a, b) => a + b, 0)).toBeCloseTo(1);
+            }
+          }
+        }
+      }
+    });
   });
 
   it("in fakie l'atterraggio ha le sue animazioni", () => {

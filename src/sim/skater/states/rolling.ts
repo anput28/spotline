@@ -17,13 +17,14 @@ export const rolling: SkaterStateBehavior = {
   },
 
   step(s, dt, input) {
-    const { movement } = s.tuning;
+    const { movement, spin } = s.tuning;
     const n = s.groundNormal;
 
     // Curve: ruotare i pattini ruota allo stesso modo la marcia, anche in fakie,
     // così lo stick a destra porta sempre a destra la direzione di marcia.
+    // Mentre si carica il salto lo stick prepara lo spin, e si curva molto meno.
     if (input.move.x !== 0) {
-      s.heading = rotateAround(s.heading, n, input.move.x * turnRate(s.speed, movement) * dt);
+      s.heading = rotateAround(s.heading, n, input.move.x * (input.buttons.jump.down ? spin.chargeTurn : 1) * turnRate(s.speed, movement) * dt);
     }
 
     pushOrBrake(s, dt, input.move.y);
@@ -73,9 +74,7 @@ function pushOrBrake(s: Skater, dt: number, command: number): void {
 
 /** Salto: si carica tenendo premuto, parte al rilascio (o subito se era nel buffer). */
 function chargeAndJump(s: Skater, dt: number, input: InputFrame): boolean {
-  if (input.buttons.jump.down) {
-    s.jumpCharge = Math.min(s.jumpCharge + dt, s.tuning.jump.chargeTime);
-  }
+  if (input.buttons.jump.down) s.chargeJump(dt, input.move.x);
   if (input.buttons.jump.released || s.pendingJump) {
     s.pendingJump = false;
     s.grindRequest = null; // la richiesta vale per un volo solo (ADR 0016)

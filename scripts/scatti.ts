@@ -59,7 +59,9 @@ interface Sequence {
   every: number;
   /** Va all'indietro: la camera di gioco lo vede da davanti. */
   fakie?: boolean;
-  /** Una caduta: la prima riga è la camera di gioco vera, e si misura quanto il corpo affonda o galleggia. */
+  /** La prima riga è la camera di gioco vera, invece di una che gira con lo skater. */
+  gameCamera?: boolean;
+  /** Una caduta: camera di gioco vera, e si misura quanto il corpo affonda o galleggia. */
   fall?: boolean;
   /** Il luogo in cui si vede, se non è il Tombstoned. */
   location?: string;
@@ -179,6 +181,9 @@ const SEQUENCES: Sequence[] = (() => {
   const onLedge = (x: number, side: 1 | -1) => `${place(x, 1.95, -32, 0, -side, side * 5)} game.skater.state = "airborne";`;
   const onCoping = `${place(9, 2.85, -11, 0, 1, 4)} game.skater.state = "airborne";`;
   const soul = [{ hold: ["KeyQ"], seconds: 0.1 }, { hold: free, seconds: 0.75 }, { hold: jump, seconds: 0.25 }, { hold: free, seconds: 0.9 }];
+  // uno spin caricato: si tiene la direzione mentre si carica il salto e, dopo lo stacco, per il tempo che serve ai gradi voluti
+  const charged = (side: string, seconds: number) => [{ hold: free, seconds: 0.3 }, { hold: ["Space", side], seconds: 0.5 }, { hold: [side], seconds }, { hold: free, seconds: 2.2 - seconds }];
+  const spinning = { from: 0.45, every: 0.165, gameCamera: true };
   // un salto con una rotazione (540 gradi al secondo) che finisce di traverso; la camera si mette alle spalle prima di partire
   const spin = (degrees: number) => [{ hold: ["ArrowUp"], seconds: 0.8 }, { hold: ["ArrowUp", "Space"], seconds: 0.5 }, { hold: ["ArrowRight"], seconds: degrees / 540 }, { hold: free, seconds: 3 }];
   const behind = (dx: number, dz: number) => `${place(...SUN, dx, dz, 3)} advance(8);`;
@@ -200,6 +205,12 @@ const SEQUENCES: Sequence[] = (() => {
     { name: "atterraggio", at: start(4), phases: high, from: 1.6, every: 0.085 },
     { name: "atterraggio-fakie", at: startFakie(4), phases: high, from: 1.6, every: 0.085, fakie: true },
     { name: "ravvicinati", at: start(4), phases: hops, from: 0.35, every: 0.15 },
+    { name: "spin-180", at: `${behind(0.12, 1)} ${start(5)}`, phases: charged("ArrowRight", 0.26), ...spinning },
+    { name: "spin-360", at: `${behind(0.12, 1)} ${start(5)}`, phases: charged("ArrowRight", 0.54), ...spinning },
+    { name: "spin-360-sinistra", at: `${behind(0.12, 1)} ${start(5)}`, phases: charged("ArrowLeft", 0.54), ...spinning },
+    { name: "spin-540", at: `${behind(0.12, 1)} ${start(5)}`, phases: charged("ArrowLeft", 0.9), ...spinning },
+    { name: "spin-fakie-180", at: `${behind(0.12, 1)} ${startFakie(5)}`, phases: charged("ArrowLeft", 0.26), ...spinning },
+    { name: "spin-fakie-360", at: `${behind(0.12, 1)} ${startFakie(5)}`, phases: charged("ArrowRight", 0.54), ...spinning },
     { name: "soul", at: onLedge(14.95, 1), phases: soul, from: 0.08, every: 0.06 },
     { name: "soul-fakie", at: onLedge(14.95, -1), phases: soul, from: 0.08, every: 0.06, fakie: true },
     { name: "soul-fakie-sinistra", at: onLedge(14.15, -1), phases: soul, from: 0.08, every: 0.06, fakie: true },
@@ -440,7 +451,7 @@ async function sequences(page: Page): Promise<void> {
         frame = at;
         if (at === end) break;
         for (const [row, { crop, angle, distance, height: eye }] of rows.entries()) {
-          const image = q.fall && row === 0 ? await gameView(page, SHEET_ROWS[1].crop) : await portrait(page, { angle, distance, height: eye, target: 0.85 }, crop);
+          const image = (q.fall || q.gameCamera) && row === 0 ? await gameView(page, SHEET_ROWS[1].crop) : await portrait(page, { angle, distance, height: eye, target: 0.85 }, crop);
           const input = await sharp(image).resize(width, height).toBuffer();
           tiles.push({ input, left: shots.indexOf(at) * width, top: row * height });
         }

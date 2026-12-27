@@ -28,6 +28,17 @@ export const CLIPS = [
   "land_impact_fakie",
   "land_recover",
   "land_recover_fakie",
+  "spin_windup",
+  "spin_windup_fakie",
+  "spin_windup_mirror",
+  "spin_windup_mirror_fakie",
+  "spin_rotate",
+  "spin_rotate_fakie",
+  "spin_rotate_mirror",
+  "spin_rotate_mirror_fakie",
+  "spin_land",
+  "spin_land_mirror",
+  "spin_land_fakie",
   "soul",
   "soul_fakie",
   "soul_mirror",
@@ -47,6 +58,9 @@ export const ONE_SHOT: ReadonlySet<ClipName> = new Set([
   "land_impact_fakie",
   "land_recover",
   "land_recover_fakie",
+  "spin_land",
+  "spin_land_mirror",
+  "spin_land_fakie",
   "bail_knees",
   "bail_back",
   "bail_grind",
@@ -72,6 +86,12 @@ export interface SkaterSnapshot {
   drive: SkaterDrive;
   /** Carica del salto da 0 a 1. */
   jumpCharge: number;
+  /** Carica dello spin da -1 (a sinistra) a 1 (a destra). */
+  spinCharge: number;
+  /** Velocità di rotazione in volo (rad/s, positiva a destra). */
+  spinRate: number;
+  /** Mezzi giri dell'ultimo volo, con segno: zero se è atterrato senza spin. */
+  spinLanded: number;
   /** Secondi dall'ultimo salto, infinito se è in aria senza aver saltato. */
   sinceJump: number;
   /** Secondi dall'ultimo atterraggio riuscito. */
@@ -101,12 +121,19 @@ export const ANIMATION_TUNING = {
   pushFast: 1.35,
   /** Quanto dura lo stacco prima di sfumare nel volo (s): meno del salto più basso, che dura mezzo secondo. */
   takeoff: 0.28,
+  /** Con uno spin, da quando comincia a raccogliersi e in quanto tempo ci arriva: prima le gambe si distendono (s). */
+  tuckFrom: 0.08,
+  tuckTime: 0.1,
+  /** Velocità di rotazione a cui è raccolto del tutto (rad/s). */
+  tuckRate: 1.5 * Math.PI,
   /** Durata dell'impatto all'atterraggio, poi il ritorno alla posa (s). */
   landImpact: 0.15,
   /** Cadendo dal grind, il momento dell'animazione in cui tocca terra: finché è in aria si ferma lì (s). */
   fallContact: 0.3,
   /** Quanto dura l'atterraggio in tutto prima di sfumare (s). */
   landHold: 0.5,
+  /** Lo stesso dopo uno spin: le braccia devono anche fermare la rotazione (s). */
+  spinLandHold: 0.65,
 };
 
 export interface ClipTargets {
@@ -125,6 +152,17 @@ function inStance(clip: StanceClip, fakie: boolean): ClipName {
   return fakie ? `${clip}_fakie` : clip;
 }
 
+/** Le animazioni dello spin sono fatte per girare a sinistra; a destra si usano quelle allo specchio. */
+function spinClip(clip: "spin_windup" | "spin_rotate", direction: number, fakie: boolean): ClipName {
+  return inStance(direction > 0 ? `${clip}_mirror` : clip, fakie);
+}
+
+/** L'atterraggio di uno spin; in fakie è uno solo, perché si guarda sempre oltre la spalla sinistra. */
+function spinLandClip(direction: number, fakie: boolean): ClipName {
+  if (fakie) return "spin_land_fakie";
+  return direction > 0 ? "spin_land_mirror" : "spin_land";
+}
+
 /** La caduta animata: nel grind dal lato in cui pendeva, altrimenti secondo il verso di marcia. */
 function fallClip(fall: Fall | null, fakie: boolean): ClipName {
   if (fall?.cause !== "balance") return fakie ? "bail_back" : "bail_knees";
@@ -141,16 +179,23 @@ export function chooseClips(s: SkaterSnapshot, t = ANIMATION_TUNING): ClipTarget
   if (s.state === "airborne") {
     const takingOff = s.sinceJump < t.takeoff;
     const clip = inStance(takingOff ? "jump_takeoff" : "air", s.fakie);
-    return { weights: { [clip]: 1 }, speeds: {}, fade: takingOff ? t.takeoffFade : t.fade, inert: false };
+    const tuck = clamp01(Math.abs(s.spinRate) / t.tuckRate) * clamp01((s.sinceJump - t.tuckFrom) / t.tuckTime);
+    const weights: Partial<Record<ClipName, number>> = {};
+    if (tuck < 1) weights[clip] = 1 - tuck;
+    if (tuck > 0) weights[spinClip("spin_rotate", s.spinRate, s.fakie)] = tuck;
+    return { weights, speeds: {}, fade: takingOff ? t.takeoffFade : t.fade, inert: false };
   }
   // la soul plate è sul lato esterno del pattino: si appoggia il piede dalla parte dell'ostacolo. Chi arriva in fakie ci resta
   if (s.state === "grinding") return { weights: { [inStance(s.obstacle === "left" ? "soul_mirror" : "soul", s.fakie)]: 1 }, speeds: {}, fade: t.fade, inert: false };
 
   const weights: Partial<Record<ClipName, number>> = {};
   const speeds: Partial<Record<ClipName, number>> = {};
-  if (s.sinceLanding < t.landImpact) {
+  const landing = s.sinceLanding < (s.spinLanded !== 0 ? t.spinLandHold : t.landHold);
+  if (landing && s.spinLanded !== 0) {
+    weights[spinLandClip(s.spinLanded, s.fakie)] = 1;
+  } else if (s.sinceLanding < t.landImpact) {
     weights[inStance("land_impact", s.fakie)] = 1;
-  } else if (s.sinceLanding < t.landHold) {
+  } else if (landing) {
     weights[inStance("land_recover", s.fakie)] = 1;
   } else if (s.drive.kind === "push") {
     const clip = inStance("push", s.fakie);
@@ -173,13 +218,15 @@ export function chooseClips(s: SkaterSnapshot, t = ANIMATION_TUNING): ClipTarget
       if (1 - brake > 0) weights[k] = rest[k]! * (1 - brake);
     }
   }
-  // La carica del salto accovaccia sopra qualunque animazione a terra
+  // La carica del salto accovaccia sopra qualunque animazione a terra; quella dello spin torce il busto
   const crouch = clamp01(s.jumpCharge);
   if (crouch > 0) {
     for (const k of Object.keys(weights) as ClipName[]) weights[k]! *= 1 - crouch;
-    weights[inStance("jump_charge", s.fakie)] = crouch;
+    const coiled = clamp01(Math.abs(s.spinCharge));
+    weights[inStance("jump_charge", s.fakie)] = crouch * (1 - coiled);
+    if (coiled > 0) weights[spinClip("spin_windup", s.spinCharge, s.fakie)] = crouch * coiled;
   }
-  return { weights, speeds, fade: s.sinceLanding < t.landHold ? t.landFade : t.fade, inert: false };
+  return { weights, speeds, fade: landing ? t.landFade : t.fade, inert: false };
 }
 
 /** Una posa che si sta lasciando: l'animazione è già ripartita, ma quella vecchia resta ferma qui e sfuma. */

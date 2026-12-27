@@ -12,8 +12,13 @@ export interface SkaterEvents {
   "skater:state": { from: SkaterStateName; to: SkaterStateName };
   /** Salto da terra (o con il coyote time). */
   "skater:jump": { height: number };
-  /** Atterraggio riuscito: verso, pulizia (pattini allineati) e velocità dopo il contatto. */
-  "skater:land": { stance: "forward" | "fakie"; clean: boolean; speed: number };
+  /** Atterraggio riuscito: verso, pulizia (pattini allineati), velocità dopo il contatto e mezzi giri con segno (positivi a destra). */
+  "skater:land": { stance: "forward" | "fakie"; clean: boolean; speed: number; halfTurns: number };
+  /**
+   * Contatto con il terreno (o un muro) dopo almeno mezzo giro; uno spin che finisce in un grind non lo emette. Nome a schermo (es. "Fakie 180"), mezzi giri con segno (positivi a destra)
+   * e se è riuscito o si è caduti.
+   */
+  "skater:air-trick": { trick: string; halfTurns: number; landed: boolean };
   /** Caduta, con la causa. */
   "skater:bail": Fall;
   /** Inizio di un grind: nome completo a schermo e varianti dedotte. */

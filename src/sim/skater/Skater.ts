@@ -10,7 +10,7 @@ import { directionOf, type Direction, type GrindCatalog, type GrindFamily, loadG
 import type { CollisionWorld } from "./collisionWorld";
 import { KILL_Y, WORLD_UP } from "./constants";
 import type { Fall, SkaterEvents } from "./events";
-import { chargedJumpHeight, jumpSpeedForHeight } from "./skaterMath";
+import { chargedJumpHeight, DEG_TO_RAD, jumpSpeedForHeight, moveToward } from "./skaterMath";
 import { airborne } from "./states/airborne";
 import { bailing } from "./states/bailing";
 import { type GrindContact, grinding } from "./states/grinding";
@@ -48,14 +48,6 @@ const STATES: ReadonlyMap<SkaterStateName, SkaterStateBehavior> = new Map(
   [rolling, airborne, bailing, grinding].map((state) => [state.name, state]),
 );
 
-/**
- * Lo skater (ADR 0005, ADR 0006): corpo fisico, macchina a stati e transizioni comuni.
- * Non conosce il modello 3D: espone posizione, orientamento e stato, che la vista,
- * la camera e (in futuro) le animazioni leggono; annuncia ciò che accade con gli eventi.
- *
- * `position` è il centro della sfera delle ruote; i piedi sono a `feet`.
- * I campi segnati "interno" servono agli stati e al movimento, non agli altri moduli.
- */
 /** Spinta o frenata del passo corrente; amount è quanto è premuto il comando (0..1). */
 export interface SkaterDrive {
   readonly kind: "none" | "push" | "brake";
@@ -64,6 +56,14 @@ export interface SkaterDrive {
 
 const NO_DRIVE: SkaterDrive = { kind: "none", amount: 0 };
 
+/**
+ * Lo skater (ADR 0005, ADR 0006): corpo fisico, macchina a stati e transizioni comuni.
+ * Non conosce il modello 3D: espone posizione, orientamento e stato, che la vista,
+ * la camera e (in futuro) le animazioni leggono; annuncia ciò che accade con gli eventi.
+ *
+ * `position` è il centro della sfera delle ruote; i piedi sono a `feet`.
+ * I campi segnati "interno" servono agli stati e al movimento, non agli altri moduli.
+ */
 export class Skater implements GameModule {
   readonly name = "skater";
   position: Vector3;
@@ -96,8 +96,18 @@ export class Skater implements GameModule {
   vertLaunch = false;
   /** Interno: normale dell'ultima superficie lasciata. */
   lastGroundNormal = WORLD_UP.clone();
+  /** Verso allo stacco dell'ultimo volo, anche lasciando un bordo senza saltare. */
+  takeoffFakie = false;
   /** Interno: rotazione accumulata con lo spin in questo volo (radianti, positiva a destra). */
   airSpin = 0;
+  /** Carica dello spin da -1 (sinistra) a 1 (destra), accumulata mentre si carica il salto. */
+  spinCharge = 0;
+  /** Velocità di rotazione in volo (rad/s, positiva a destra), senza gli aiuti. */
+  spinRate = 0;
+  /** Interno: parte della velocità di rotazione che viene dalla carica (rad/s). */
+  spinLaunch = 0;
+  /** Interno: quanto l'aiuto allo spin ha già corretto in questo volo (radianti, con segno). */
+  spinAssisted = 0;
   /** Interno: tempo dall'ultimo atterraggio (s), per il buffer del comando di grind. */
   sinceLanding = Number.POSITIVE_INFINITY;
   /** Interno: grind chiesto dal giocatore e non ancora eseguito. */
@@ -204,6 +214,15 @@ export class Skater implements GameModule {
     if (!next) throw new Error(`Stato dello skater non disponibile: ${name}`);
     const from = this.current.name;
     this.current = next;
+    // un salto subito dopo il bordo (coyote time) continua lo stesso volo
+    if (name === "airborne" && from !== "airborne") {
+      this.takeoffFakie = this.fakie;
+      this.airSpin = 0;
+      this.spinAssisted = 0;
+      this.spinLaunch = 0;
+    }
+    if (name !== "airborne") this.spinRate = 0;
+    if (name === "grinding" || name === "bailing") this.spinCharge = 0;
     next.enter?.(this);
     if (from !== name) this.events.emit("skater:state", { from, to: name });
   }
@@ -213,6 +232,13 @@ export class Skater implements GameModule {
     this.coyoteTimer = this.tuning.jump.coyoteTime;
     this.lastGroundNormal = this.groundNormal.clone();
     this.setState("airborne");
+  }
+
+  /** Un passo di carica tenendo premuto il salto: l'altezza, e con sinistra o destra anche lo spin. */
+  chargeJump(dt: number, side: number): void {
+    const { jump, spin } = this.tuning;
+    this.jumpCharge = Math.min(this.jumpCharge + dt, jump.chargeTime);
+    this.spinCharge = moveToward(this.spinCharge, side, dt / spin.chargeTime);
   }
 
   /** Salto perpendicolare alla superficie, alto in base alla carica. */
@@ -225,6 +251,9 @@ export class Skater implements GameModule {
     this.coyoteTimer = 0;
     this.lastGroundNormal = normal.clone();
     this.setState("airborne");
+    this.spinLaunch = this.spinCharge * Math.abs(this.spinCharge) * this.tuning.spin.launchSpeed * DEG_TO_RAD;
+    this.spinCharge = 0;
+    this.spinAssisted = 0;
     // Stacco dalla superficie per non ritoccarla nello stesso passo
     this.position.addInPlace(normal.scale(0.01));
     this.events.emit("skater:jump", { height });

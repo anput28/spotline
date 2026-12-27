@@ -190,6 +190,7 @@ def turn_shoulders(arm, pose, angle):
 FAKIE_GAZE = (122.0, 12.0)  # in fakie, nel salto: sguardo girato a sinistra e in su (gradi), come quando scorre e frena
 SOUL_GAZE = (0.0, -12.0)  # nel Soul: avanti lungo lo spigolo, un po' in basso
 SOUL_FAKIE_GAZE = (122.0, -12.0)  # nel Soul in fakie: dove va, oltre la spalla dalla parte dell'ostacolo (qui a sinistra)
+SPIN_GAZE = (0.0, -8.0)  # caricando uno spin e atterrando in avanti: dove va
 NECK_SHARE = 0.45  # quanta parte della rotazione fa il collo; il resto la testa
 
 

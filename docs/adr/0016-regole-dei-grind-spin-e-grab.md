@@ -4,7 +4,7 @@
 - **Data:** 2026-12-26
 - **Decisore:** Angelo (Project Manager / Design Architect)
 - **Vale per:** il branch `alternative-dev`, blocco 2.
-- **Modifica, in questo branch:** l'ADR 0007 (comandi, nomi, lato dell'ostacolo, equilibrio), l'ADR 0012 (carica dello spin, animazioni dei grab) e l'ADR 0015 (uscita dai groove).
+- **Modifica, in questo branch:** l'ADR 0005 (l'aiuto all'atterraggio ora completa anche gli ultimi gradi dello spin), l'ADR 0007 (comandi, nomi, lato dell'ostacolo, equilibrio), l'ADR 0012 (carica dello spin, animazioni dei grab) e l'ADR 0015 (uscita dai groove).
 
 ## Contesto
 
@@ -54,8 +54,9 @@ Una direzione senza trick (D e diagonali) dà quello neutro.
 ### Spin
 
 - La rotazione è **libera**. Vicino all'atterraggio il gioco completa gli ultimi gradi verso il mezzo giro più vicino, al massimo circa 30.
-- **Carica:** sinistra o destra, tenute mentre si carica il salto, torcono il busto e curvano molto meno del solito; allo stacco la rotazione parte più veloce.
-- **Obiettivo in piano:** 360 comodo, 540 possibile solo con carica piena e buon tempismo. Prima era impossibile: il salto più alto dura circa 0,86 s, cioè circa 460 gradi.
+- **Carica:** sinistra o destra, tenute mentre si carica il salto, torcono il busto e curvano molto meno del solito; allo stacco la rotazione parte più veloce. La velocità in più cresce con il quadrato della carica, così il 540 chiede una carica quasi piena; lasciando la direzione si spegne in un attimo.
+- **Obiettivo in piano:** 360 comodo, 540 possibile solo con carica piena e buon tempismo. Prima era impossibile: il salto più alto dura circa 0,86 s, cioè circa 460 gradi. Con la carica piena sono circa 540, solo ruotando dallo stacco fino a terra.
+- **Conteggio** (ticket #14): il verso dei pattini al contatto si confronta con quello che avrebbero senza la rotazione. Sul quarter la marcia si inverte da sola: chi ricade in fakie senza ruotare non ha fatto un 180. Sotto i 90 gradi non si conta mai uno spin; contro un muro contano solo i gradi fatti.
 
 ### Lato dell'ostacolo
 

@@ -29,7 +29,7 @@ Il deploy su GitHub Pages avviene in automatico a ogni push su `main` o `alterna
 | Azione | Tastiera | Gamepad |
 |---|---|---|
 | Spinta in avanti / in fakie (il comando opposto frena) | ↑ / ↓ | Stick sinistro / croce direzionale |
-| Curve a terra, spin in aria, equilibrio sul grind | ← / → | Stick sinistro / croce direzionale |
+| Curve a terra, spin in aria (tenuto mentre si carica il salto, lo prepara), equilibrio sul grind | ← / → | Stick sinistro / croce direzionale |
 | Direzione del trick, insieme al tasto Soul, Groove o Grab | W A S D | Stick destro |
 | Salto (tieni premuto per caricarlo; sul grind, per uscire) | Spazio | A / Croce oppure LT / L2 |
 | Soul (in aria vicino a rail, ledge o coping) | Q | RB / R1 |

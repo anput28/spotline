@@ -25,6 +25,14 @@
     "levelingRate": 2,
     "landingAssist": true
   },
+  "spin": {
+    "chargeTime": 0.5,
+    "launchSpeed": 90,
+    "chargeTurn": 0.2,
+    "launchFade": 0.15,
+    "assistAngle": 30,
+    "assistTime": 0.2
+  },
   "landing": {
     "maxTilt": 40,
     "maxYawError": 35,

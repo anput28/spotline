@@ -43,6 +43,16 @@ Un'unità di revisione del personaggio (corpo, viso, capelli e barba, vestiti, p
 
 I nomi e i loro significati seguono Book of Grinds.
 
+**Spin**:
+Una rotazione fatta in volo dal giocatore, contata in mezzi giri: 180, 360, 540.
+_Avoid_: giro, avvitamento
+
+**Mezzo giro**:
+L'unità con cui si conta uno spin. Il mezzo giro che la marcia fa da sola ricadendo su un quarter non conta.
+
+**Carica dello spin**:
+La torsione del busto preparata tenendo sinistra o destra mentre si carica il salto: allo stacco fa ruotare più veloce.
+
 **Fakie**:
 Il modo di arrivare a un trick: all'indietro, al momento dello stacco. Non dice come si grinda.
 

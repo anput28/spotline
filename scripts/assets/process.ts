@@ -11,6 +11,7 @@
 import { readdir, mkdir, stat, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
+import type { Document } from "@gltf-transform/core";
 import { dedup, meshopt, prune, textureCompress } from "@gltf-transform/functions";
 import { MeshoptEncoder } from "meshoptimizer";
 import sharp from "sharp";
@@ -39,6 +40,26 @@ function outputPathFor(source: string): string {
 }
 
 const KINDS: Record<string, AssetKind> = { locations: "location", characters: "character" };
+
+/** Sotto questa differenza tra le chiavi una traccia è ferma (metri, o componenti di una rotazione). */
+const STILL = 1e-5;
+
+/**
+ * Le tracce delle animazioni che non cambiano mai (dita, scale, quasi tutte le posizioni) tengono una chiave sola: stessa
+ * posa, e un personaggio pesa circa un quarto in meno.
+ */
+function singleKeyForStillTracks(doc: Document): void {
+  for (const sampler of doc.getRoot().listAnimations().flatMap((animation) => animation.listSamplers())) {
+    const [input, output] = [sampler.getInput(), sampler.getOutput()];
+    const [times, values] = [input?.getArray(), output?.getArray()];
+    if (!input || !output || !times || !values || times.length < 2 || sampler.getInterpolation() === "CUBICSPLINE") continue;
+    const size = output.getElementSize();
+    if (values.some((value, i) => Math.abs(value - values[i % size]) > STILL)) continue;
+    // copie: la stessa traccia può servire ad altre animazioni
+    sampler.setInput(input.clone().setArray(times.slice(0, 1)));
+    sampler.setOutput(output.clone().setArray(values.slice(0, size)));
+  }
+}
 
 const kb = (bytes: number) => `${(bytes / 1024).toFixed(1)} KB`;
 
@@ -70,6 +91,7 @@ async function main(): Promise<void> {
       continue;
     }
 
+    singleKeyForStillTracks(doc);
     await doc.transform(
       dedup(),
       // keepLeaves: gli Empty SPAWN_ non hanno mesh ma vanno conservati.

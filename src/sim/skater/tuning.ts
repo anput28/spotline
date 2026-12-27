@@ -41,6 +41,17 @@ export const SKATING_SCHEMA = {
       landingAssist: { label: "Aiuto all'atterraggio", type: "boolean", help: "In aria lo skater si inclina come la superficie su cui sta per atterrare." },
     },
   },
+  spin: {
+    title: "Spin",
+    params: {
+      chargeTime: { label: "Tempo di carica", unit: "s", min: 0.05, max: 1.5, step: 0.05, help: "Per quanto tenere sinistra o destra, mentre si carica il salto, per la carica piena." },
+      launchSpeed: { label: "Velocità in più allo stacco", unit: "°/s", min: 0, max: 540, step: 5, help: "Con carica piena la rotazione è più veloce di così. Cresce con il quadrato della carica: a metà vale un quarto." },
+      chargeTurn: { label: "Curva mentre si carica", unit: "×", min: 0, max: 1, step: 0.05, help: "Quanto curvano sinistra e destra mentre si carica il salto, rispetto al solito." },
+      launchFade: { label: "Durata senza direzione", unit: "s", min: 0.01, max: 1, step: 0.01, help: "Quanto in fretta si spegne la velocità in più quando si lascia la direzione." },
+      assistAngle: { label: "Aiuto allo spin", unit: "°", min: 0, max: 90, step: 1, help: "Vicino all'atterraggio completa al massimo questi gradi verso il mezzo giro più vicino. Oltre non interviene." },
+      assistTime: { label: "Anticipo dell'aiuto", unit: "s", min: 0, max: 1, step: 0.01, help: "Quanto prima del contatto comincia l'aiuto allo spin." },
+    },
+  },
   landing: {
     title: "Atterraggio",
     params: {

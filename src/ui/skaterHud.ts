@@ -22,9 +22,13 @@ export function skaterHudLines(skater: Skater, events: EventBus<SkaterEvents>): 
   events.on("skater:bail", (e) => {
     last = `caduta (${BAIL_CAUSE[e.cause]})`;
   });
+  events.on("skater:air-trick", (e) => {
+    last = e.landed ? e.trick : `${e.trick}: ${last}`; // la causa della caduta è già arrivata
+  });
   return () => [
     `Stato: ${skater.state}${skater.fakie ? " (fakie)" : ""}`,
     `Velocità: ${(skater.speed * 3.6).toFixed(1)} km/h`,
+    `Carica: salto ${skater.jumpChargeRatio.toFixed(2)}  spin ${skater.spinCharge.toFixed(2)}`,
     skater.grind ? `Equilibrio: ${skater.grind.balance.value.toFixed(2)}` : "Equilibrio: -",
     `Ultimo: ${last}`,
   ];

@@ -14,6 +14,9 @@ const published = await (await createIO()).read(FILE);
 /** Le animazioni in fakie a terra e in aria; quelle sui grind hanno i loro controlli. */
 const FAKIE_CLIPS = CLIPS.filter((clip) => clip.includes("fakie") && !clip.startsWith("soul"));
 
+/** La spalla oltre cui guarda in fakie: la sinistra (1); solo ruotando a destra è l'altra, perché la testa guida la rotazione. */
+const backSide = (clip: ClipName) => (clip === "spin_rotate_mirror_fakie" ? -1 : 1);
+
 describe("Angelo pubblicato", () => {
   it("supera il controllo dei personaggi", () => {
     expect(validateDocument(published, "character").errors).toEqual([]);
@@ -27,18 +30,18 @@ describe("Angelo pubblicato", () => {
     expect(primitives.every((primitive) => primitive.getAttribute("COLOR_0") !== null)).toBe(true);
   });
 
-  it.each(FAKIE_CLIPS)("%s: spalle girate a sinistra di 50-60 gradi rispetto ai fianchi", (clip) => {
-    const twists = framesOf(published, clip).map(shoulderTwist);
+  it.each(FAKIE_CLIPS)("%s: spalle girate verso dove guarda di 50-60 gradi rispetto ai fianchi", (clip) => {
+    const twists = framesOf(published, clip).map((frame) => shoulderTwist(frame) * backSide(clip));
     expect(Math.min(...twists)).toBeGreaterThanOrEqual(50);
     expect(Math.max(...twists)).toBeLessThanOrEqual(60);
   });
 });
 
 describe("Angelo pubblicato, sguardo in fakie", () => {
-  it.each(FAKIE_CLIPS)("%s: guarda oltre la spalla sinistra, dove va, e non in alto", (clip) => {
+  it.each(FAKIE_CLIPS)("%s: guarda oltre la spalla, dove va, e non in alto", (clip) => {
     for (const { turn, up } of framesOf(published, clip).map(gazeAngles)) {
-      expect(turn).toBeGreaterThan(112);
-      expect(turn).toBeLessThan(130);
+      expect(turn * backSide(clip)).toBeGreaterThan(112);
+      expect(turn * backSide(clip)).toBeLessThan(130);
       expect(up).toBeGreaterThan(-5);
       expect(up).toBeLessThan(27);
     }
@@ -116,6 +119,68 @@ describe.each(["", "_fakie"])("Angelo pubblicato, salto%s", (stance) => {
     const [last, first] = [clip(before).at(-1)!, clip(after)[0]];
     for (const bone of ["head", "pelvis", "hand_l", "hand_r", "foot_l", "foot_r"]) {
       expect(distance(last.bone(bone), first.bone(bone)), bone).toBeLessThan(0.03);
+    }
+  });
+});
+
+// `side` è la parte verso cui si gira: 1 a sinistra
+describe("Angelo pubblicato, spin", () => {
+  /** Quanto sono girate le spalle rispetto ai pattini (gradi, positivo a sinistra). */
+  const shoulders = (frame: Frame) => {
+    const [left, right] = [frame.bone("upperarm_l"), frame.bone("upperarm_r")];
+    return (Math.atan2(right[2] - left[2], left[0] - right[0]) * 180) / Math.PI;
+  };
+  const windups = ["spin_windup", "spin_windup_mirror", "spin_windup_fakie", "spin_windup_mirror_fakie"] as const;
+  const rotations = ["spin_rotate", "spin_rotate_mirror", "spin_rotate_fakie", "spin_rotate_mirror_fakie"] as const;
+  const landings = ["spin_land", "spin_land_mirror", "spin_land_fakie"] as const;
+
+  it.each([...windups, ...landings])("%s: tutti e due i pattini a terra, senza affondare", (clip) => {
+    for (const frame of framesOf(published, clip)) {
+      expect(Math.min(frame.skate("l")[1], frame.skate("r")[1])).toBeGreaterThan(-0.004);
+      expect(Math.max(frame.skate("l")[1], frame.skate("r")[1])).toBeLessThan(0.004);
+    }
+  });
+
+  it.each([{ clip: "spin_windup", side: 1 }, { clip: "spin_windup_mirror", side: -1 }] as const)("$clip: il busto si torce dalla parte opposta allo spin, lo sguardo resta avanti", ({ clip, side }) => {
+    for (const frame of framesOf(published, clip)) {
+      expect(shoulders(frame) * side).toBeLessThan(-35);
+      expect(Math.abs(gazeAngles(frame).turn)).toBeLessThan(5);
+    }
+  });
+
+  it("in fakie il busto è più aperto caricando a destra che a sinistra", () => {
+    const [left, right] = (["spin_windup_fakie", "spin_windup_mirror_fakie"] as const).map((clip) => framesOf(published, clip).map(shoulders));
+    expect(Math.min(...right) - Math.max(...left)).toBeGreaterThan(30);
+  });
+
+  it.each(rotations)("%s: raccolto, con le mani vicine al petto, i pattini vicini e la testa che guida", (clip) => {
+    const side = clip.includes("mirror") ? -1 : 1;
+    for (const frame of framesOf(published, clip)) {
+      const chest = frame.bone("spine_03");
+      for (const hand of ["hand_l", "hand_r"]) expect(distance(frame.bone(hand), chest)).toBeLessThan(0.42);
+      expect(Math.abs(frame.bone("foot_l")[0] - frame.bone("foot_r")[0])).toBeLessThan(0.26);
+      expect(gazeAngles(frame).turn * side).toBeGreaterThan(40);
+    }
+  });
+
+  it.each(landings)("%s: il corpo assorbe l'impatto con le braccia aperte, poi torna alla posa di corsa", (clip) => {
+    const frames = framesOf(published, clip);
+    const span = (frame: Frame) => distance(frame.bone("hand_l"), frame.bone("hand_r"));
+    const heights = frames.map((frame) => frame.bone("pelvis")[1]);
+    const deepest = heights.indexOf(Math.min(...heights));
+    expect(heights[0] - heights[deepest]).toBeGreaterThan(0.2);
+    expect(heights.at(-1)! - heights[deepest]).toBeGreaterThan(0.15);
+    expect(Math.max(...frames.slice(3, 12).map(span))).toBeGreaterThan(0.85);
+    const glide = framesOf(published, clip === "spin_land_fakie" ? "glide_fakie" : "glide_slow")[0];
+    for (const bone of ["pelvis", "foot_l", "foot_r"]) expect(distance(frames.at(-1)!.bone(bone), glide.bone(bone)), bone).toBeLessThan(0.08);
+  });
+
+  it.each([...windups, ...rotations])("%s: si ripete senza scatti", (clip) => {
+    const frames = framesOf(published, clip);
+    const last = frames.length - 1;
+    for (const bone of ["head", "pelvis", "hand_l", "hand_r", "foot_l", "foot_r"]) {
+      expect(distance(frames[0].bone(bone), frames[last].bone(bone))).toBeLessThan(0.001);
+      expect(distance(step(frames[last - 1], frames[last], bone), step(frames[0], frames[1], bone)), bone).toBeLessThan(0.012);
     }
   });
 });

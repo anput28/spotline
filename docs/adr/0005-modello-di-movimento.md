@@ -4,6 +4,8 @@
 - **Data:** 2026-12-04
 - **Decisore:** Angelo (Project Manager / Design Architect)
 
+> **Sul branch `alternative-dev`** l'[ADR 0016](0016-regole-dei-grind-spin-e-grab.md) aggiunge la carica dello spin e un aiuto che completa gli ultimi gradi della rotazione.
+
 ## Contesto
 
 La fase 2 del primo traguardo deve rendere convincente la pattinata (spinta, curve, frenata, rampe, quarter, salto, atterraggio, caduta), con una fisica "arcade realistica" i cui parametri si possano regolare durante i playtest (vedi `docs/piano-primo-traguardo.md`). Il controller deve restare indipendente dal modello 3D del personaggio: il modello fedele arriverà nella fase 4.

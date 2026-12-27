@@ -93,6 +93,30 @@ export function applyGrip(velocity: Vector3, heading: Vector3, grip: number, dt:
   return mixedLength > 1e-6 ? mixed.scale(speed / mixedLength) : target;
 }
 
+/** Angolo (radianti) di cui ruotare `from` attorno a `axis` per portarlo su `to`: positivo a destra. */
+export function signedAngle(from: Vector3, to: Vector3, axis: Vector3): number {
+  return Math.atan2(Vector3.Dot(to, Vector3.Cross(axis, from)), Vector3.Dot(to, from));
+}
+
+/** Sposta `value` verso `target` al massimo di `step`. */
+export function moveToward(value: number, target: number, step: number): number {
+  return value + Math.min(step, Math.max(-step, target - value));
+}
+
+/**
+ * Mezzi giri fatti in volo, con il segno della rotazione. Comanda il verso dei pattini al contatto: se il conteggio
+ * non è coerente, vale il numero coerente più vicino (ADR 0016). Chi ha ruotato meno di 90 gradi però non ha fatto uno
+ * spin, comunque arrivi.
+ * @param spin rotazione in volo (radianti)
+ * @param reversed se per la rotazione il verso dei pattini si è scambiato; null se non si sa, perché lo skater è quasi fermo o ha urtato un muro
+ */
+export function countHalfTurns(spin: number, reversed: boolean | null): number {
+  const turns = Math.abs(spin) / Math.PI;
+  if (turns < 0.5) return 0;
+  const count = reversed === null ? Math.round(turns) : reversed ? 2 * Math.floor(turns / 2) + 1 : 2 * Math.round(turns / 2);
+  return count === 0 ? 0 : Math.sign(spin) * count;
+}
+
 export type LandingOutcome = "forward" | "fakie" | "bail";
 
 export interface LandingCheck {
@@ -106,7 +130,7 @@ export interface LandingCheck {
 }
 
 /** Sotto questa velocità tangenziale la direzione di marcia non conta all'atterraggio (m/s). */
-const LANDING_MIN_SPEED = 0.5;
+export const LANDING_MIN_SPEED = 0.5;
 
 /**
  * Decide l'esito di un atterraggio. Si cade solo se il corpo arriva troppo inclinato rispetto

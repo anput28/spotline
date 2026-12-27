@@ -45,6 +45,8 @@ export class CharacterView implements GameModule {
   private readonly times = Object.fromEntries(CLIPS.map((c) => [c, 0])) as Record<ClipName, number>;
   private sinceJump = Number.POSITIVE_INFINITY;
   private sinceLanding = Number.POSITIVE_INFINITY;
+  /** Mezzi giri dell'ultimo volo (con segno), per l'atterraggio. */
+  private spinLanded = 0;
   private ragdoll: Ragdoll | null = null;
   /** La curva su cui sta e da che parte ha l'ostacolo: si decide all'aggancio. */
   private grind: GrindContact | null = null;
@@ -73,9 +75,10 @@ export class CharacterView implements GameModule {
       this.sinceJump = 0;
       for (const clip of ["jump_takeoff", "jump_takeoff_fakie"] as const) this.restart(clip);
     });
-    events.on("skater:land", () => {
+    events.on("skater:land", ({ halfTurns }) => {
       this.sinceLanding = 0;
-      for (const clip of ["land_impact", "land_impact_fakie"] as const) this.restart(clip);
+      this.spinLanded = halfTurns;
+      for (const clip of ["land_impact", "land_impact_fakie", "spin_land", "spin_land_mirror", "spin_land_fakie"] as const) this.restart(clip);
       // il ritorno aspetta la fine dell'impatto, così comincia dalla sua prima posa
       for (const clip of ["land_recover", "land_recover_fakie"] as const) this.restart(clip, -ANIMATION_TUNING.landImpact);
     });
@@ -213,6 +216,9 @@ export class CharacterView implements GameModule {
       maxPushSpeed: s.tuning.movement.maxPushSpeed,
       drive: s.drive,
       jumpCharge: s.jumpChargeRatio,
+      spinCharge: s.spinCharge,
+      spinRate: s.spinRate,
+      spinLanded: this.spinLanded,
       sinceJump: this.sinceJump,
       sinceLanding: this.sinceLanding,
       obstacle: this.obstacle,

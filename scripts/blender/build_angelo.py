@@ -33,7 +33,9 @@ HEAD_SCALE = 1.14
 # le animazioni che il gioco usa (CLIPS in src/view/characterAnimation.ts): se ne manca una, `npm run assets` la segnala
 CLIPS = {"idle", "glide_slow", "glide_fast", "glide_fakie", "push", "push_fakie", "brake", "brake_fakie", "jump_charge",
          "jump_charge_fakie", "jump_takeoff", "jump_takeoff_fakie", "air", "air_fakie", "land_impact", "land_impact_fakie",
-         "land_recover", "land_recover_fakie", "soul", "soul_fakie", "soul_mirror", "soul_mirror_fakie", "bail_knees", "bail_back", "bail_grind", "bail_grind_mirror"}
+         "land_recover", "land_recover_fakie", "spin_windup", "spin_windup_fakie", "spin_windup_mirror", "spin_windup_mirror_fakie",
+         "spin_rotate", "spin_rotate_fakie", "spin_rotate_mirror", "spin_rotate_mirror_fakie", "spin_land", "spin_land_mirror",
+         "spin_land_fakie", "soul", "soul_fakie", "soul_mirror", "soul_mirror_fakie", "bail_knees", "bail_back", "bail_grind", "bail_grind_mirror"}
 
 # le cadute, appoggiate a terra misurando il corpo: fotogramma in cui lo toccano (rest_on_ground)
 FALLS = {"bail_knees": 0, "bail_back": 0, "bail_grind": 9, "bail_grind_mirror": 9}

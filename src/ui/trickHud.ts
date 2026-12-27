@@ -3,12 +3,13 @@ import type { GameModule } from "../core/module";
 import type { SkaterEvents } from "../sim/skater/events";
 import type { Skater } from "../sim/skater/Skater";
 
-/** Per quanto resta a schermo il nome del trick dopo la fine del grind (s). */
+/** Per quanto resta a schermo il nome del trick dopo la fine del grind o l'atterraggio (s). */
 const LINGER = 1.5;
 
 /**
- * HUD di gioco del trick (ADR 0007): nome del grind in corso al centro in basso e barra
- * dell'equilibrio con l'indicatore che si sposta verso il lato in cui si pende.
+ * HUD di gioco del trick (ADR 0007, ADR 0016): al centro in basso il nome del grind in corso o dello spin
+ * appena atterrato, in rosso se si cade, e la barra dell'equilibrio con l'indicatore che si sposta verso
+ * il lato in cui si pende.
  */
 export class TrickHud implements GameModule {
   readonly name = "trick-hud";
@@ -30,14 +31,19 @@ export class TrickHud implements GameModule {
     this.root.hidden = true;
 
     events.on("skater:grind-start", (e) => {
-      this.title.textContent = e.trick;
-      this.title.classList.remove("trick-hud__name--failed");
-      this.remaining = Number.POSITIVE_INFINITY;
+      this.show(e.trick, false, Number.POSITIVE_INFINITY);
     });
     events.on("skater:grind-end", (e) => {
       if (e.cause === "balance") this.title.classList.add("trick-hud__name--failed");
       this.remaining = LINGER;
     });
+    events.on("skater:air-trick", (e) => this.show(e.trick, !e.landed, LINGER));
+  }
+
+  private show(trick: string, failed: boolean, seconds: number): void {
+    this.title.textContent = trick;
+    this.title.classList.toggle("trick-hud__name--failed", failed);
+    this.remaining = seconds;
   }
 
   render(dt: number): void {

@@ -2,8 +2,9 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { SphereHit } from "../collisionWorld";
 import { FAKIE_MIN_SPEED, STEEP_NORMAL_Y, WORLD_UP } from "../constants";
 import { applyFriction, sweep } from "../motor";
-import { checkLanding, DEG_TO_RAD, projectOnPlane, rotateAround, tiltToward } from "../skaterMath";
+import { checkLanding, countHalfTurns, DEG_TO_RAD, LANDING_MIN_SPEED, projectOnPlane, rotateAround, signedAngle, tiltToward } from "../skaterMath";
 import type { Skater } from "../Skater";
+import { spinName } from "../../tricks/naming";
 import { tryStartGrind } from "./grinding";
 import type { SkaterStateBehavior } from "./types";
 
@@ -17,12 +18,11 @@ export const airborne: SkaterStateBehavior = {
   name: "airborne",
 
   enter(s) {
-    s.airSpin = 0;
     startVertLaunch(s);
   },
 
   step(s, dt, input) {
-    const { air, jump } = s.tuning;
+    const { jump } = s.tuning;
     s.velocity.addInPlace(s.gravity.scale(dt));
     applyFriction(s, dt, 0);
 
@@ -37,22 +37,60 @@ export const airborne: SkaterStateBehavior = {
       }
       s.bufferTimer = jump.bufferTime;
     }
-    if (input.buttons.jump.down && s.coyoteTimer > 0) {
-      s.jumpCharge = Math.min(s.jumpCharge + dt, jump.chargeTime);
-    }
+    const charging = input.buttons.jump.down && s.coyoteTimer > 0;
+    if (charging) s.chargeJump(dt, input.move.x);
+    else s.spinCharge = 0; // bordo passato senza saltare
 
-    // Spin attorno al proprio asse
-    if (input.move.x !== 0) {
-      const angle = input.move.x * air.spinSpeed * DEG_TO_RAD * dt;
-      s.heading = rotateAround(s.heading, s.up, angle);
-      s.airSpin += angle;
-    }
-
-    orientForLanding(s, dt);
+    // Mentre si carica ancora, sinistra e destra preparano lo spin invece di ruotare
+    const side = charging ? 0 : input.move.x;
+    spin(s, dt, side);
+    const landing = predictLanding(s);
+    orientForLanding(s, dt, landing);
+    if (landing) assistSpin(s, dt, side, landing);
     if (tryStartGrind(s, dt)) return;
     sweep(s, s.velocity.scale(dt), (hit) => land(s, hit));
   },
 };
+
+/** Rotazione libera attorno al proprio asse; la carica la rende più veloce finché si tiene la direzione. */
+function spin(s: Skater, dt: number, side: number): void {
+  s.spinLaunch *= Math.exp(-launchFade(s, side) * dt);
+  s.spinRate = side * s.tuning.air.spinSpeed * DEG_TO_RAD + s.spinLaunch;
+  turn(s, s.spinRate * dt);
+}
+
+/** Con che rapidità si spegne la carica (1/s): per niente se la direzione è tenuta tutta dalla sua parte. */
+function launchFade(s: Skater, side: number): number {
+  return (1 - Math.max(0, side * Math.sign(s.spinLaunch))) / s.tuning.spin.launchFade;
+}
+
+function turn(s: Skater, angle: number): void {
+  s.heading = rotateAround(s.heading, s.up, angle);
+  s.airSpin += angle;
+}
+
+/**
+ * Aiuto allo spin (ADR 0016): poco prima del contatto completa gli ultimi gradi verso il mezzo giro più vicino, distribuiti
+ * nel tempo che manca. Conta dove arriverebbero i pattini se il giocatore continuasse così; se è troppo lontano non interviene.
+ */
+function assistSpin(s: Skater, dt: number, side: number, landing: PredictedLanding): void {
+  if (landing.time > s.tuning.spin.assistTime) return;
+  const left = Math.max(0, landing.time - dt); // la rotazione di questo passo è già fatta
+  const fade = launchFade(s, side);
+  const launched = s.spinLaunch * (fade > 0 ? (1 - Math.exp(-fade * left)) / fade : left);
+  const coming = side * s.tuning.air.spinSpeed * DEG_TO_RAD * left + launched;
+
+  const heading = tiltToward(s.up, s.heading, landing.normal, 1).heading;
+  const travel = projectOnPlane(landing.velocity, landing.normal);
+  // quasi fermi non c'è una marcia: vale il verso dei pattini allo stacco
+  const aim = travel.length() < LANDING_MIN_SPEED ? -s.airSpin : signedAngle(heading, travel, landing.normal);
+  const missing = aim - coming;
+  const correction = missing - Math.round(missing / Math.PI) * Math.PI;
+  if (Math.abs(s.spinAssisted + correction) > s.tuning.spin.assistAngle * DEG_TO_RAD) return;
+  const step = correction * Math.min(1, dt / Math.max(landing.time, dt));
+  s.spinAssisted += step;
+  turn(s, step);
+}
 
 /** Aiuto sul quarter: da una superficie quasi verticale si sale dritti e si ricade sulla rampa. */
 function startVertLaunch(s: Skater): void {
@@ -69,13 +107,13 @@ function startVertLaunch(s: Skater): void {
  * Inclinazione in aria. Con l'aiuto all'atterraggio lo skater si inclina come la superficie
  * su cui sta per arrivare (piano, rampa, deck), finendo la rotazione al momento del contatto.
  * Senza una superficie in vista si raddrizza gradualmente, tranne nel ritorno sul quarter.
- * Lo spin resta al giocatore: si corregge solo l'inclinazione, non la direzione dei pattini.
+ * Qui si corregge solo l'inclinazione: alla direzione dei pattini pensa l'aiuto allo spin.
  */
-function orientForLanding(s: Skater, dt: number): void {
+function orientForLanding(s: Skater, dt: number, predicted: PredictedLanding | null): void {
   const { air } = s.tuning;
   let alpha = air.levelingRate > 0 ? 1 - Math.exp(-air.levelingRate * dt) : 0;
   let target: Vector3 | null = s.vertLaunch ? null : WORLD_UP;
-  const landing = air.landingAssist ? predictLanding(s) : null;
+  const landing = air.landingAssist ? predicted : null;
   if (landing) {
     target = landing.normal;
     alpha = Math.max(alpha, Math.min(1, dt / Math.max(landing.time, dt)));
@@ -86,8 +124,15 @@ function orientForLanding(s: Skater, dt: number): void {
   s.heading = tilted.heading;
 }
 
-/** Segue la traiettoria balistica e restituisce la superficie su cui si sta per atterrare. */
-function predictLanding(s: Skater): { normal: Vector3; time: number } | null {
+/** La superficie su cui si sta per atterrare, tra quanto (s) e con che velocità. */
+interface PredictedLanding {
+  normal: Vector3;
+  time: number;
+  velocity: Vector3;
+}
+
+/** Segue la traiettoria balistica fino alla prima superficie. */
+function predictLanding(s: Skater): PredictedLanding | null {
   const gravity = s.gravity;
   const radius = s.tuning.collision.wheelRadius;
   let position = s.position;
@@ -100,12 +145,28 @@ function predictLanding(s: Skater): { normal: Vector3; time: number } | null {
       // Una parete quasi verticale è un arrivo solo nel ritorno sul quarter: altrimenti
       // ci si scivola contro, e lo skater resta dritto.
       if (hit.normal.y < STEEP_NORMAL_Y && !s.vertLaunch) return null;
-      return { normal: hit.normal, time: time + hit.fraction * PREDICT_STEP };
+      return { normal: hit.normal, time: time + hit.fraction * PREDICT_STEP, velocity: arrivalVelocity };
     }
     position = next;
     velocity = velocity.add(gravity.scale(PREDICT_STEP));
   }
   return null;
+}
+
+/**
+ * Mezzi giri dello spin al contatto. Si confronta il verso dei pattini con quello che avrebbero senza la rotazione, e non
+ * con lo stacco: sul quarter la marcia si inverte da sola, e quel mezzo giro non l'ha fatto il giocatore.
+ */
+function halfTurnsAt(s: Skater, normal: Vector3): number {
+  const travel = projectOnPlane(s.velocity, normal);
+  if (travel.length() < LANDING_MIN_SPEED) return countHalfTurns(s.airSpin, null);
+  const unspun = rotateAround(s.heading, s.up, -s.airSpin);
+  return countHalfTurns(s.airSpin, Vector3.Dot(unspun, travel) * Vector3.Dot(s.heading, travel) < 0);
+}
+
+function announceSpin(s: Skater, halfTurns: number, landed: boolean): void {
+  const trick = spinName(s.takeoffFakie, halfTurns);
+  if (trick) s.events.emit("skater:air-trick", { trick, halfTurns, landed });
 }
 
 /** @returns true se lo skater si è fermato sulla superficie (atterraggio o caduta), false se ci scivola sopra */
@@ -123,14 +184,17 @@ function land(s: Skater, hit: SphereHit): boolean {
     }
     // Una parete presa di faccia è un ostacolo; il quarter su cui si torna già inclinati è un atterraggio
     const wall = steep && check.tilt > landing.maxTilt;
+    const halfTurns = wall ? countHalfTurns(s.airSpin, null) : halfTurnsAt(s, hit.normal);
     if (!wall) {
       s.velocity = projectOnPlane(s.velocity, hit.normal); // si scivola lungo la superficie
       if (s.speed > FAKIE_MIN_SPEED) s.fakie = check.yaw > 90;
     }
     s.bail({ cause: wall ? "wall" : "landing" });
+    announceSpin(s, halfTurns, false);
     return true;
   }
 
+  const halfTurns = halfTurnsAt(s, hit.normal);
   s.velocity = projectOnPlane(s.velocity, hit.normal);
   s.groundNormal = hit.normal.clone();
   s.up = hit.normal.clone();
@@ -148,6 +212,7 @@ function land(s: Skater, hit: SphereHit): boolean {
   }
   s.sinceLanding = 0;
   s.setState("rolling");
-  s.events.emit("skater:land", { stance: check.outcome, clean: check.clean, speed: s.speed });
+  s.events.emit("skater:land", { stance: check.outcome, clean: check.clean, speed: s.speed, halfTurns });
+  announceSpin(s, halfTurns, true);
   return true;
 }

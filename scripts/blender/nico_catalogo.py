@@ -8,7 +8,7 @@ passando le pose che ha già definito.
 
 import math
 
-from nico_pose import FAKIE_GAZE, FAKIE_SHOULDERS, feet, make_action, merge, mirror_pose
+from nico_pose import FAKIE_GAZE, FAKIE_SHOULDERS, SPIN_GAZE, feet, make_action, merge, mirror_pose
 
 
 def arms(l, r):
@@ -243,25 +243,52 @@ def build(arm, ns):
                                                    lrot=(8, 0, 8), rrot=(8, 0, -10)))
     make_action(arm, "drop", [(0, glide0), (6, d1), (14, d2), (20, land_hit), (26, land1), (40, glide0)])
 
-    # spin_windup: carica dello spin a sinistra: busto torto a destra, braccia caricate dal lato opposto
+    # Lo spin, sempre verso sinistra; "_mirror" è lo stesso verso destra.
+    def mirrored(keys, planted=True):
+        """planted: a terra i pattini restano dove sono, con il sinistro avanti; specchiati scivolerebbero nei passaggi."""
+        still = ("foot_ik.L", "foot_ik.R") if planted else ()
+        return [(f, merge(mirror_pose(pose), {k: pose[k] for k in still})) for f, pose in keys]
+
+    # spin_windup: la carica del salto con il busto torto dalla parte opposta e le braccia già da quel lato; lo sguardo resta avanti
     def windup(c):
-        return add(merge(crouch_pose(c), arms((-50, 20, 30, -90), (10, 30, -10, -30))),
-                   {"spine": (0, 0, -14), "chest": (0, 0, -22), "neck": (0, 0, 16), "head": (0, 0, 16)})
-    make_action(arm, "spin_windup", [(0, windup(0)), (20, windup(1))], 40)
+        return add(merge(charge(c), arms((-92, -14, -30, -44), (34 + 4 * c, 30, 10, -30))),
+                   {"hips": {"rot": (0, 0, -16)}, "spine": (0, 0, -20), "chest": (0, 0, -30 - 3 * c)})
+    windup_keys = [(0, windup(0)), (20, windup(1))]
+    make_action(arm, "spin_windup", windup_keys, 40, flow=True, gaze=SPIN_GAZE)
+    make_action(arm, "spin_windup_mirror", mirrored(windup_keys), 40, flow=True, gaze=SPIN_GAZE)
 
-    # spin_rotate: raccolto: ginocchia su, braccia strette al petto, testa che guida la rotazione
+    # in fakie spalle e sguardo restano oltre la spalla sinistra: a torcersi sono i fianchi, e con loro tutto il busto
+    def windup_fakie(c, side):
+        """side: 1 carica lo spin a sinistra, -1 a destra."""
+        swing = arms((-70, -6, -16, -44), (30 + 4 * c, -32, 6, -30)) if side > 0 else arms((34 + 4 * c, 26, 6, -30), (-72, -34, -10, -44))
+        return add(merge(charge(c), swing), {"hips": {"rot": (0, 0, -20 * side - 2 * side * c)}})
+    make_action(arm, "spin_windup_fakie", fakie_keys([(0, windup_fakie(0, 1)), (20, windup_fakie(1, 1))]), 40, flow=True, **looking_back)
+    make_action(arm, "spin_windup_mirror_fakie", fakie_keys([(0, windup_fakie(0, -1)), (20, windup_fakie(1, -1))]), 40, flow=True, **looking_back)
+
+    # spin_rotate: raccolto e dritto sull'asse: ginocchia su, pattini vicini, braccia strette al petto, testa che guida la rotazione
     def spin(b):
-        return add(merge(air_pose(b), hips(0, 0, -0.04, 6), back(10, 4, -8, -10),
-                         arms((-40, 46, 30, -110), (-40, 46, 30, -110)),
-                         feet(0.11, -0.02, -0.11, 0.02, 4, -4, lz=0.48, rz=0.47, lrot=(-12, 0, 4), rrot=(-12, 0, -4))),
-                   {"chest": (0, 0, 10), "neck": (0, 0, 16), "head": (0, 0, 18)})
-    make_action(arm, "spin_rotate", [(0, spin(0)), (20, spin(1)), (40, spin(-1))], 60)
+        return add(merge(air_pose(b), hips(0, 0, -0.03, 4), back(10, 4),
+                         arms((-34, 44, -34, -116), (-42, 44, -34, -108)),
+                         feet(0.10, -0.03, -0.10, 0.03, 4, -4, lz=0.47 + 0.01 * b, rz=0.46 + 0.01 * b, lrot=(-10, 0, 4), rrot=(-10, 0, -4))),
+                   {"spine": (0, 0, 6), "chest": (0, 0, 14)})
+    spin_keys = [(0, spin(0)), (10, spin(1)), (20, spin(0)), (30, spin(-1))]
+    turn, up = FAKIE_GAZE
+    for name, keys, side in (("spin_rotate", spin_keys, 1), ("spin_rotate_mirror", mirrored(spin_keys, planted=False), -1)):
+        make_action(arm, name, keys, 40, flow=True, gaze=(50 * side, 0))
+        # chi stacca in fakie guarda già oltre la spalla: quella dalla parte in cui gira
+        make_action(arm, f"{name}_fakie", keys, 40, flow=True, shoulders=FAKIE_SHOULDERS * side, gaze=(turn * side, up))
 
-    # spin_land: atterra e ferma la rotazione aprendo le braccia di colpo
-    sp1 = add(merge(land1, arms((-20, -40, 0, -30), (-16, -40, 0, -30))), torso(-16))
-    sp2 = add(merge(ns["land2"], arms((-24, -10, -6, -40), (-20, -8, -6, -40))), torso(6))
-    make_action(arm, "spin_land", [(0, land_hit), (5, sp1), (12, sp2), (24, glide0)])
-    make_action(arm, "spin_land_fakie", [(0, fakie(land_hit)), (5, fakie(sp1)), (12, fakie(sp2)), (24, fakie(glide0))])
+    # spin_land: l'impatto con le braccia che si aprono di colpo e fermano la rotazione; il busto prosegue un attimo e torna
+    open_wide = arms((-22, -24, -6, -24), (-14, -20, -6, -24))
+    settling = arms((-30, 2, -6, -38), (-22, 4, -6, -38))
+    turned_on = add(merge(landed, open_wide), torso(20))
+    spin_land = [(0, land_hit), (5, turned_on), (10, add(merge(landed, open_wide), torso(10))), (16, add(merge(ns["land2"], settling), torso(-4))),
+                 (24, glide0)]
+    make_action(arm, "spin_land", spin_land, flow=True, gaze=SPIN_GAZE)
+    make_action(arm, "spin_land_mirror", mirrored(spin_land), flow=True, gaze=SPIN_GAZE)
+    wide_fakie = fakie(merge(landed, open_wide))
+    make_action(arm, "spin_land_fakie", [(0, fakie(land_hit)), (5, wide_fakie), (10, wide_fakie), (16, fakie(merge(ns["land2"], settling))),
+                                         (24, ns["glide_fakie_pose"](0))], flow=True, **looking_back)
 
     # ------------------------------------------------------------------ Rampe
     def ramp_down(b):
