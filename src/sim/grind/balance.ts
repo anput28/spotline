@@ -3,6 +3,14 @@ import type { SkatingTuning } from "../skater/tuning";
 /** Ogni quanto cambia la direzione della spinta casuale (s). */
 const GUST_PERIOD = 0.6;
 
+/** Il livello che ha esattamente l'instabilità del parametro: quello del Soul, su cui è tarato l'equilibrio. */
+const REFERENCE_LEVEL = 2;
+
+/** Instabilità di un grind secondo il suo livello di difficoltà (ADR 0016). */
+export function instabilityAt(level: number, tuning: Pick<SkatingTuning["balance"], "instability" | "levelStep">): number {
+  return tuning.instability * Math.max(0, 1 + tuning.levelStep * (level - REFERENCE_LEVEL));
+}
+
 /**
  * Equilibrio sul grind (ADR 0007): un valore da −1 a +1, oltre il quale si cade.
  * È instabile (uno sbilanciamento cresce da solo), disturbato da spinte casuali che
@@ -18,11 +26,13 @@ export class Balance {
   private gustTime = 0;
 
   /**
+   * @param level livello di difficoltà del grind
    * @param entryKick velocità iniziale dello sbilanciamento (1/s): all'aggancio si parte già
    *   pendendo da un lato a caso, con un'intensità tra metà e tutto il valore
    */
   constructor(
     private readonly random: () => number,
+    private readonly level: number,
     entryKick = 0,
   ) {
     this.velocity = (this.random() < 0.5 ? -1 : 1) * entryKick * (0.5 + 0.5 * this.random());
@@ -50,7 +60,7 @@ export class Balance {
     const growth = (1 + tuning.timeGrowth * this.time) * (1 + Math.abs(speed) / tuning.speedReference);
 
     const acceleration =
-      tuning.instability * this.value + tuning.disturbance * growth * gust + tuning.control * control - tuning.damping * this.velocity;
+      instabilityAt(this.level, tuning) * this.value + tuning.disturbance * growth * gust + tuning.control * control - tuning.damping * this.velocity;
     this.velocity += acceleration * dt;
     this.value += this.velocity * dt;
   }

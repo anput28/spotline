@@ -76,6 +76,7 @@ Come si producono le animazioni, comuni a tutti i personaggi, lo dice l'ADR 0013
 | 32 | `soul_lean_front`, `soul_lean_back` | fusione | Sbilanciamento verso il davanti e il dietro del corpo, mescolato con `soul` secondo l'equilibrio. | come oggi |
 | 33 | `soul_danger` | fusione | Grind in pericolo: braccia che si agitano e busto che corregge vicino al limite. | equilibrio vicino al limite |
 | 34 | `alley_oop_soul` | posa | Soul con il corpo girato dal lato opposto. | come oggi |
+| 34b | `makio` | ciclo | Makio: il piede dietro come nel Soul, quello davanti sollevato accanto (Angelo, 2026-12-27; ADR 0015). | W + Soul |
 | 35 | `grind_exit_jump`, `grind_exit_end` | una volta | Uscita con salto dalla curva, oppure a fine curva scivolando via e ammortizzando. | come oggi |
 
 Per lo sbilanciamento del Soul (punto 14 di Angelo) basta **una sola animazione di base** con due pose estreme, avanti e dietro, mescolate di continuo secondo l'equilibrio: non servono animazioni complete per ogni sbilanciamento.

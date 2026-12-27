@@ -1,4 +1,4 @@
-import json from "../../../content/tricks/grinds.json";
+import json from "../../../content/tricks/grinds.json" with { type: "json" }; // l'attributo serve a Node, che lo legge da `npm run assets`
 import type { Vec2 } from "../../core/actions";
 
 export const GRIND_FAMILIES = ["soul", "groove"] as const;
@@ -8,6 +8,9 @@ export type GrindFamily = (typeof GRIND_FAMILIES)[number];
 export const DIRECTIONS = ["neutral", "up", "up-right", "right", "down-right", "down", "down-left", "left", "up-left"] as const;
 export type Direction = (typeof DIRECTIONS)[number];
 
+/** Dove i pattini in appoggio toccano la curva, lungo il corpo: metri davanti alla sua origine. Un pattino sollevato non c'è. */
+export type GrindContacts = Readonly<Partial<Record<"back" | "front", number>>>;
+
 export interface GrindDefinition {
   readonly id: string;
   /** Nome del grind base (Book of Grinds). */
@@ -16,6 +19,9 @@ export interface GrindDefinition {
   readonly direction: Direction;
   /** 1, o 2 se si tiene premuto il tasto pagina 2. */
   readonly page: 1 | 2;
+  /** Livello di difficoltà (ADR 0016), da 1 in su e diverso per ognuno: più è alto, più è instabile. */
+  readonly level: number;
+  readonly contacts: GrindContacts;
 }
 
 /** Sotto questa intensità lo stick conta come neutro. */
@@ -28,19 +34,30 @@ export function directionOf(stick: Vec2): Direction {
   return DIRECTIONS[((sector % 8) + 8) % 8 + 1];
 }
 
-/** Controlla i record del catalogo: campi, valori ammessi, combinazioni duplicate. */
+/** Controlla i record del catalogo: campi, valori ammessi, id, livelli e combinazioni duplicate. */
 export function validateGrindCatalog(value: unknown): string[] {
   const grinds = (value as { grinds?: unknown })?.grinds;
   if (!Array.isArray(grinds)) return ["grinds: attesa una lista"];
   const errors: string[] = [];
   const seen = new Set<string>();
+  const ids = new Set<unknown>();
+  const levels = new Set<unknown>();
   grinds.forEach((g: Partial<Record<keyof GrindDefinition, unknown>>, i) => {
     const path = `grinds[${i}]`;
     if (typeof g.id !== "string" || !g.id) errors.push(`${path}.id: atteso un testo`);
+    else if (ids.has(g.id)) errors.push(`${path}.id: ${g.id} già usato`);
+    ids.add(g.id);
     if (typeof g.name !== "string" || !g.name) errors.push(`${path}.name: atteso un testo`);
     if (!GRIND_FAMILIES.includes(g.family as GrindFamily)) errors.push(`${path}.family: atteso ${GRIND_FAMILIES.join(" | ")}`);
     if (!DIRECTIONS.includes(g.direction as Direction)) errors.push(`${path}.direction: atteso ${DIRECTIONS.join(" | ")}`);
     if (g.page !== 1 && g.page !== 2) errors.push(`${path}.page: atteso 1 o 2`);
+    if (!Number.isInteger(g.level) || (g.level as number) < 1) errors.push(`${path}.level: atteso un intero da 1 in su`);
+    else if (levels.has(g.level)) errors.push(`${path}.level: livello ${String(g.level)} già usato`);
+    levels.add(g.level);
+    const contacts = Object.entries(g.contacts ?? {});
+    if (contacts.length === 0 || contacts.some(([skate, at]) => !["back", "front"].includes(skate) || !Number.isFinite(at))) {
+      errors.push(`${path}.contacts: attesi i metri di "back", di "front" o di tutti e due`);
+    }
     const slot = `${String(g.family)}/${String(g.direction)}/${String(g.page)}`;
     if (seen.has(slot)) errors.push(`${path}: combinazione ${slot} già usata`);
     seen.add(slot);
@@ -50,9 +67,11 @@ export function validateGrindCatalog(value: unknown): string[] {
 
 /** Catalogo dei grind (ADR 0007): il gesto famiglia + direzione (+ pagina) sceglie il grind base. */
 export class GrindCatalog {
+  readonly grinds: readonly GrindDefinition[];
   private readonly bySlot = new Map<string, GrindDefinition>();
 
-  constructor(readonly grinds: readonly GrindDefinition[]) {
+  constructor(grinds: readonly GrindDefinition[]) {
+    this.grinds = grinds; // non nei parametri: Node legge questo file togliendo solo i tipi
     for (const g of grinds) this.bySlot.set(slot(g.family, g.direction, g.page), g);
   }
 

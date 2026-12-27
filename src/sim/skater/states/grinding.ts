@@ -2,6 +2,7 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Balance } from "../../grind/balance";
 import { obstacleSide, type Side } from "../../grind/obstacle";
 import type { PreparedRail, RailQuery } from "../../grind/rails";
+import type { GrindDefinition } from "../../tricks/catalog";
 import { seesObstacle, soulGrindName } from "../../tricks/naming";
 import { WORLD_UP } from "../constants";
 import type { GrindEndCause } from "../events";
@@ -18,6 +19,8 @@ const DROP_OFF_SPEED = 1.2;
 
 /** Il grind in corso: dove si è sulla curva, con che velocità, equilibrio e nome del trick. */
 export interface GrindContact {
+  /** Il grind del catalogo: decide la posa e quanto è instabile. */
+  readonly base: GrindDefinition;
   readonly rail: PreparedRail;
   /** Distanza percorsa lungo la curva (m). */
   s: number;
@@ -115,10 +118,11 @@ export function tryStartGrind(s: Skater, dt: number): boolean {
   const halfTurns = nearestHalfTurns(rotation, s.takeoffFakie !== fakie);
   const sighted = seesObstacle(halfTurns, fakie, obstacle);
   const contact: GrindContact = {
+    base: definition,
     rail: query.rail,
     s: query.s,
     speed: along,
-    balance: new Balance(s.random, s.tuning.balance.entryKick),
+    balance: new Balance(s.random, definition.level, s.tuning.balance.entryKick),
     obstacle,
     trick: soulGrindName(definition.name, { takeoffFakie: s.takeoffFakie, halfTurns, sighted }),
     time: 0,

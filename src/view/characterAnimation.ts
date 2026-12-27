@@ -2,6 +2,7 @@ import type { Side } from "../sim/grind/obstacle";
 import type { Fall } from "../sim/skater/events";
 import type { SkaterDrive } from "../sim/skater/Skater";
 import type { SkaterStateName } from "../sim/skater/states/types";
+import { loadGrindCatalog } from "../sim/tricks/catalog.ts"; // con l'estensione: questo file lo legge anche Node (`npm run assets`)
 
 /**
  * Le animazioni del personaggio che il gioco usa già. Il catalogo intero è nell'ADR 0012 e la prima
@@ -10,7 +11,7 @@ import type { SkaterStateName } from "../sim/skater/states/types";
  * Tutte sul posto: lo spostamento lo dà la simulazione. Dopo un urto contro un ostacolo il corpo è
  * un ragdoll (ragdoll.ts), senza animazione; le altre cadute sono animate.
  */
-export const CLIPS = [
+const BASE_CLIPS = [
   "idle",
   "turn_left",
   "turn_right",
@@ -46,16 +47,30 @@ export const CLIPS = [
   "spin_land",
   "spin_land_mirror",
   "spin_land_fakie",
-  "soul",
-  "soul_fakie",
-  "soul_mirror",
-  "soul_mirror_fakie",
   "bail_knees",
   "bail_back",
   "bail_grind",
   "bail_grind_mirror",
 ] as const;
-export type ClipName = (typeof CLIPS)[number];
+type BaseClip = (typeof BASE_CLIPS)[number];
+
+/** La posa di un grind: il nome viene dal suo id nel catalogo (grindClip). */
+type GrindClip = string & { readonly grindClip: true };
+export type ClipName = BaseClip | GrindClip;
+
+/**
+ * La posa di un grind. Ognuno ne ha quattro, generate da `make_grind` (nico_pose.py): quella con l'ostacolo a destra del
+ * corpo, quella allo specchio, e le stesse in fakie. Lo specchio serve perché la soul plate è sul lato esterno del pattino.
+ */
+export function grindClip(grind: string, obstacle: Side, fakie: boolean): ClipName {
+  return `${grind}${obstacle === "left" ? "_mirror" : ""}${fakie ? "_fakie" : ""}` as GrindClip;
+}
+
+/** Le pose di tutti i grind del catalogo. */
+export const GRIND_CLIPS: readonly ClipName[] = loadGrindCatalog().grinds.flatMap(({ id }) =>
+  [false, true].flatMap((fakie) => (["right", "left"] as const).map((obstacle) => grindClip(id, obstacle, fakie))));
+
+export const CLIPS: readonly ClipName[] = [...BASE_CLIPS, ...GRIND_CLIPS];
 
 /** Si eseguono una volta dall'inizio, e restano ferme sull'ultimo fotogramma. */
 export const ONE_SHOT: ReadonlySet<ClipName> = new Set([
@@ -122,6 +137,8 @@ export interface SkaterSnapshot {
   sinceLanding: number;
   /** Nel grind: da che parte del corpo sta l'ostacolo (in fakie è il contrario che dalla marcia). */
   obstacle: Side;
+  /** L'id del grind in corso, se grinda. */
+  grind: string | null;
   /** Com'è cominciata l'ultima caduta: conta solo mentre cade. */
   fall: Fall | null;
 }
@@ -186,7 +203,7 @@ export interface ClipTargets {
 }
 
 /** Le animazioni che hanno anche la versione in fakie. */
-type StanceClip = { [C in ClipName]: `${C}_fakie` extends ClipName ? C : never }[ClipName];
+type StanceClip = { [C in BaseClip]: `${C}_fakie` extends BaseClip ? C : never }[BaseClip];
 
 function inStance(clip: StanceClip, fakie: boolean): ClipName {
   return fakie ? `${clip}_fakie` : clip;
@@ -230,8 +247,8 @@ export function chooseClips(s: SkaterSnapshot, t = ANIMATION_TUNING): ClipTarget
     if (tuck > 0) weights[spinClip("spin_rotate", s.spinRate, s.fakie)] = tuck;
     return { weights, speeds: {}, fade: takingOff ? t.takeoffFade : t.fade, inert: false };
   }
-  // la soul plate è sul lato esterno del pattino: si appoggia il piede dalla parte dell'ostacolo. Chi arriva in fakie ci resta
-  if (s.state === "grinding") return { weights: { [inStance(s.obstacle === "left" ? "soul_mirror" : "soul", s.fakie)]: 1 }, speeds: {}, fade: t.fade, inert: false };
+  // si appoggia il piede dalla parte dell'ostacolo. Chi arriva in fakie ci resta
+  if (s.state === "grinding" && s.grind) return { weights: { [grindClip(s.grind, s.obstacle, s.fakie)]: 1 }, speeds: {}, fade: t.fade, inert: false };
 
   const weights: Partial<Record<ClipName, number>> = {};
   const speeds: Partial<Record<ClipName, number>> = {};

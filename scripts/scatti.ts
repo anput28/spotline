@@ -24,6 +24,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import sharp from "sharp";
+import { KEYBOARD_BUTTONS, KEYBOARD_TRICK } from "../src/platform/input/bindings.ts";
+import { type GrindDefinition, loadGrindCatalog } from "../src/sim/tricks/catalog.ts";
 
 interface Shot {
   name: string;
@@ -169,6 +171,17 @@ const SHEET_ROWS = [
   { view: "145", crop: { left: 575, top: 40, width: 770, height: 1000 } },
 ];
 
+/** I tasti che chiedono un grind. */
+function keysOf({ id, family, direction, page }: GrindDefinition): string[] {
+  const directions = direction === "neutral" ? [] : direction.split("-").map((d) => KEYBOARD_TRICK[d as keyof typeof KEYBOARD_TRICK]);
+  const pages = page === 2 ? KEYBOARD_BUTTONS.page2.slice(0, 1) : [];
+  if (page === 2 && pages.length === 0) throw new Error(`${id}: la pagina 2 non ha ancora un tasto`);
+  return [...directions, ...pages, KEYBOARD_BUTTONS[family][0]];
+}
+
+/** I grind di cui fare foglio e sequenze: tutti quelli del catalogo. */
+const GRINDS = loadGrindCatalog().grinds.map((grind) => ({ name: grind.id, keys: keysOf(grind) }));
+
 const FRAMES = 9; // immagini per sequenza
 const SEQUENCES: Sequence[] = (() => {
   const start = (speed: number) => place(...SUN, 0.12, 1, speed);
@@ -182,7 +195,7 @@ const SEQUENCES: Sequence[] = (() => {
   // in volo verso lo stesso spigolo, con il tempo per una rotazione prima di toccarlo
   const ontoLedge = (back: boolean) => `${place(14.95, 2.35, -31, 0, back ? 1 : -1, back ? -5 : 5)} game.skater.fakie = ${back}; game.skater.velocity.y = 2; game.skater.state = "airborne";`;
   const onCoping = `${place(9, 2.85, -11, 0, 1, 4)} game.skater.state = "airborne";`;
-  const soul = [{ hold: ["KeyQ"], seconds: 0.1 }, { hold: free, seconds: 0.75 }, { hold: jump, seconds: 0.25 }, { hold: free, seconds: 0.9 }];
+  const grind = (keys: string[]) => [{ hold: keys, seconds: 0.1 }, { hold: free, seconds: 0.75 }, { hold: jump, seconds: 0.25 }, { hold: free, seconds: 0.9 }];
   // uno spin caricato: si tiene la direzione mentre si carica il salto e, dopo lo stacco, per il tempo che serve ai gradi voluti
   const charged = (side: string, seconds: number) => [{ hold: free, seconds: 0.3 }, { hold: ["Space", side], seconds: 0.5 }, { hold: [side], seconds }, { hold: free, seconds: 2.2 - seconds }];
   const spinning = { from: 0.45, every: 0.165, gameCamera: true };
@@ -220,13 +233,18 @@ const SEQUENCES: Sequence[] = (() => {
     { name: "spin-540", at: `${behind(0.12, 1)} ${start(5)}`, phases: charged("ArrowLeft", 0.9), ...spinning },
     { name: "spin-fakie-180", at: `${behind(0.12, 1)} ${startFakie(5)}`, phases: charged("ArrowLeft", 0.26), ...spinning },
     { name: "spin-fakie-360", at: `${behind(0.12, 1)} ${startFakie(5)}`, phases: charged("ArrowRight", 0.54), ...spinning },
-    { name: "soul", at: onLedge(14.95, 1), phases: soul, from: 0.08, every: 0.06 },
-    { name: "soul-fakie", at: onLedge(14.95, -1), phases: soul, from: 0.08, every: 0.06, fakie: true },
-    { name: "soul-fakie-sinistra", at: onLedge(14.15, -1), phases: soul, from: 0.08, every: 0.06, fakie: true },
-    { name: "soul-sinistra", at: onLedge(14.15, 1), phases: soul, from: 0.08, every: 0.06 },
-    { name: "soul-coping", at: onCoping, phases: soul, from: 0.08, every: 0.09 },
-    { name: "soul-uscita", at: onLedge(14.95, 1), phases: soul, from: 1.0, every: 0.06 },
-    { name: "soul-uscita-fakie", at: onLedge(14.95, -1), phases: soul, from: 1.0, every: 0.06, fakie: true },
+    ...GRINDS.flatMap(({ name, keys }) => {
+      const phases = grind(keys);
+      return [
+        { name, at: onLedge(14.95, 1), phases, from: 0.08, every: 0.06 },
+        { name: `${name}-fakie`, at: onLedge(14.95, -1), phases, from: 0.08, every: 0.06, fakie: true },
+        { name: `${name}-fakie-sinistra`, at: onLedge(14.15, -1), phases, from: 0.08, every: 0.06, fakie: true },
+        { name: `${name}-sinistra`, at: onLedge(14.15, 1), phases, from: 0.08, every: 0.06 },
+        { name: `${name}-coping`, at: onCoping, phases, from: 0.08, every: 0.09 },
+        { name: `${name}-uscita`, at: onLedge(14.95, 1), phases, from: 1.0, every: 0.06 },
+        { name: `${name}-uscita-fakie`, at: onLedge(14.95, -1), phases, from: 1.0, every: 0.06, fakie: true },
+      ];
+    }),
     // rotazioni verso lo spigolo a x = 14,95, con l'ostacolo a destra della marcia: il nome dice dove guarda la testa
     ...[
       { name: "rotazione-alley-oop", back: false, side: "ArrowRight", degrees: 180 },
@@ -257,9 +275,6 @@ const SEQUENCES: Sequence[] = (() => {
     { name: "urto-in-volo", at: `${behind(0, 1)} ${place(0, 1.2, -3, 0, 1, 7)} game.skater.state = "airborne";`, phases: [{ hold: free, seconds: 2 }], ...fall, from: 0.2 },
   ];
 })();
-
-/** I grind di cui fare il foglio: per aggiungerne uno bastano il nome e i tasti che lo chiedono. */
-const GRINDS: { name: string; keys: string[] }[] = [{ name: "soul", keys: ["KeyQ"] }];
 
 /** Le viste del foglio di un grind: angolo dalla marcia (gradi, 90 = da destra, dalla parte dell'ostacolo). */
 const GRIND_VIEWS: View[] = [
@@ -534,7 +549,7 @@ async function grindSheets(page: Page): Promise<void> {
       }
     }
     const leansTop = (4 + others.length) * height;
-    let moved = 0;
+    const moved = [0, 0]; // pattino sinistro e destro: un pattino sollevato si muove con l'animazione
     const small = (columns * width) / GRIND_LEANS.length;
     const smallHeight = Math.round((small * height) / width);
     for (const [row, { kind, fakie }] of ([{ kind: "ledge", fakie: false }, { kind: "rail", fakie: true }] as const).entries()) {
@@ -542,7 +557,10 @@ async function grindSheets(page: Page): Promise<void> {
       const planted = await skatePoints(page);
       for (const [i, balance] of GRIND_LEANS.entries()) {
         await startGrind(page, keys, kind, fakie, balance);
-        for (const [k, p] of (await skatePoints(page)).entries()) moved = Math.max(moved, Math.hypot(...p.map((x, axis) => x - planted[k][axis])));
+        for (const [k, p] of (await skatePoints(page)).entries()) {
+          const skate = Math.floor(k / 2); // caviglia e punta di ogni pattino
+          moved[skate] = Math.max(moved[skate], Math.hypot(...p.map((x, axis) => x - planted[k][axis])));
+        }
         await add(LEAN_VIEW, fakie, i * small, leansTop + row * smallHeight, Math.round(small));
       }
     }
@@ -550,7 +568,7 @@ async function grindSheets(page: Page): Promise<void> {
       .composite(tiles)
       .jpeg({ quality: 90 })
       .toFile(path.join(out, `foglio-${name}.jpg`));
-    console.log(`foglio-${name}.jpg`, `inclinandosi i pattini si spostano al massimo di ${(moved * 1000).toFixed(1)} mm`);
+    console.log(`foglio-${name}.jpg`, `inclinandosi i pattini si spostano al massimo di ${moved.map((m) => (m * 1000).toFixed(1)).join(" (sinistro) e ")} mm (destro)`);
   }
 }
 

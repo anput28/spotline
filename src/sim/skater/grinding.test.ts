@@ -46,12 +46,12 @@ function approach(skater: Skater, velocity: Vector3, heading = new Vector3(0, 0,
 const start = (log: { type: string; payload: unknown }[]) => log.find((e) => e.type === "start")?.payload as SkaterEvents["skater:grind-start"];
 const end = (log: { type: string; payload: unknown }[]) => log.find((e) => e.type === "end")?.payload as SkaterEvents["skater:grind-end"];
 
-/** Catalogo di prova con più trick per famiglia: quello del gioco per ora ha solo il Soul. */
+/** Catalogo di prova con più trick per famiglia, indipendente da quello del gioco. */
 const CATALOG = new GrindCatalog([
-  { id: "soul", name: "Soul", family: "soul", direction: "neutral", page: 1 },
-  { id: "makio", name: "Makio", family: "soul", direction: "up", page: 1 },
-  { id: "acid", name: "Acid", family: "soul", direction: "left", page: 1 },
-  { id: "groove", name: "Groove", family: "groove", direction: "neutral", page: 1 },
+  { id: "soul", name: "Soul", family: "soul", direction: "neutral", page: 1, level: 2, contacts: { back: 0 } },
+  { id: "makio", name: "Makio", family: "soul", direction: "up", page: 1, level: 1, contacts: { back: 0 } },
+  { id: "acid", name: "Acid", family: "soul", direction: "left", page: 1, level: 3, contacts: { back: 0 } },
+  { id: "groove", name: "Groove", family: "groove", direction: "neutral", page: 1, level: 4, contacts: { back: 0 } },
 ]);
 const [W, A, D] = [{ y: 1 }, { x: -1 }, { x: 1 }];
 
@@ -250,7 +250,7 @@ describe("verso e nome, famiglia soul (ADR 0016)", () => {
   const ledge = (side: "right" | "left") => new LedgeWorld(RAIL_Y, side === "right" ? 0 : -LEDGE_WIDTH, side === "right" ? LEDGE_WIDTH : 0);
 
   /** Stacca lontano dallo spigolo, ruota in volo di `degrees` (positivi a destra) e ci cade sopra chiedendo il Soul. */
-  function spinInto({ world, fakie, degrees, x = 0, lateral = 0, rail = edge }: { world?: CollisionWorld; fakie: boolean; degrees: number; x?: number; lateral?: number; rail?: typeof edge }) {
+  function spinInto({ world, fakie, degrees, x = 0, lateral = 0, rail = edge, direction = {} }: { world?: CollisionWorld; fakie: boolean; degrees: number; x?: number; lateral?: number; rail?: typeof edge; direction?: { x?: number; y?: number } }) {
     const s = setup({ world, rail });
     const { skater, tuning } = s;
     tuning.spin.assistAngle = 0;
@@ -262,7 +262,7 @@ describe("verso e nome, famiglia soul (ADR 0016)", () => {
     const seconds = Math.abs(degrees) / tuning.air.spinSpeed;
     const steps = Math.ceil(seconds / DT);
     for (let i = 0; i < steps; i++) skater.step(DT, frame({ x: (Math.sign(degrees) * seconds) / (steps * DT) }));
-    skater.step(DT, frame({}, { soul: "pressed" }));
+    skater.step(DT, frame({}, { soul: "pressed" }, direction));
     for (let i = 0; i < 240 && skater.state === "airborne"; i++) skater.step(DT, frame());
     expect(skater.state).toBe("grinding");
     return s;
@@ -296,6 +296,12 @@ describe("verso e nome, famiglia soul (ADR 0016)", () => {
     expect(start(log).trick).toBe(trick);
     expect(skater.fakie).toBe(backward);
     expect(skater.heading.z).toBeCloseTo(backward ? -1 : 1);
+  });
+
+  it.each(bothSides)("Makio, ostacolo a $side, stacco in fakie $fakie, $degrees gradi: le stesse varianti del Soul", ({ side, fakie, degrees, trick }) => {
+    const { skater, log } = spinInto({ world: ledge(side), fakie, degrees, direction: W });
+    expect(start(log)).toMatchObject({ trick: trick.replace("Soul", "Makio"), base: "Makio" });
+    expect(skater.grind?.base.id).toBe("makio");
   });
 
   it.each([

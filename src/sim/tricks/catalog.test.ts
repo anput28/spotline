@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { directionOf, GrindCatalog, loadGrindCatalog, validateGrindCatalog } from "./catalog";
 
+const soul = { id: "soul", name: "Soul", family: "soul", direction: "neutral", page: 1, level: 2, contacts: { back: 0 } };
+
 describe("catalogo dei grind", () => {
   it("riconosce le 8 direzioni dello stick e il neutro", () => {
     expect(directionOf({ x: 0, y: 0 })).toBe("neutral");
@@ -24,9 +26,31 @@ describe("catalogo dei grind", () => {
   });
 
   it("segnala record sbagliati e combinazioni duplicate", () => {
-    const soul = { id: "soul", name: "Soul", family: "soul", direction: "neutral", page: 1 };
-    expect(validateGrindCatalog({ grinds: [soul, { ...soul, id: "copia" }] })).toHaveLength(1);
+    expect(validateGrindCatalog({ grinds: [soul, { ...soul, id: "copia", level: 3 }] })).toHaveLength(1);
     expect(validateGrindCatalog({ grinds: [{ ...soul, family: "boh", page: 3 }] })).toHaveLength(2);
     expect(validateGrindCatalog({})).toHaveLength(1);
+  });
+
+  it("ogni grind ha un livello intero da 1 in su, diverso dagli altri, e un id tutto suo", () => {
+    const makio = { ...soul, id: "makio", name: "Makio", direction: "up", level: 1 };
+    expect(validateGrindCatalog({ grinds: [soul, makio] })).toEqual([]);
+    for (const level of [undefined, "1", 0, -1, 1.5, Number.NaN]) {
+      expect(validateGrindCatalog({ grinds: [soul, { ...makio, level }] })).toEqual([expect.stringContaining("grinds[1].level")]);
+    }
+    expect(validateGrindCatalog({ grinds: [soul, { ...makio, level: soul.level }] })).toEqual([expect.stringContaining("grinds[1].level")]);
+    expect(validateGrindCatalog({ grinds: [soul, { ...makio, id: soul.id }] })).toEqual([expect.stringContaining("grinds[1].id")]);
+  });
+
+  it("ogni grind dice dove toccano i pattini in appoggio: uno o tutti e due", () => {
+    for (const contacts of [undefined, {}, { back: "0" }, { left: 0 }]) {
+      expect(validateGrindCatalog({ grinds: [{ ...soul, contacts }] })).toEqual([expect.stringContaining("grinds[0].contacts")]);
+    }
+    expect(validateGrindCatalog({ grinds: [{ ...soul, contacts: { back: 0, front: 0.5 } }] })).toEqual([]);
+  });
+
+  it("il Makio è il grind più facile, poi viene il Soul", () => {
+    const byLevel = [...loadGrindCatalog().grinds].sort((a, b) => a.level - b.level);
+    expect(byLevel.slice(0, 2).map((g) => g.name)).toEqual(["Makio", "Soul"]);
+    expect(loadGrindCatalog().find("soul", "up", 1)?.name).toBe("Makio");
   });
 });

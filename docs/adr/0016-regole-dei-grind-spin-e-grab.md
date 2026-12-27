@@ -121,6 +121,7 @@ Ogni grind ha un **livello di difficoltà** diverso nel catalogo. Più è alto, 
 8. Torque
 
 - Il Soul mantiene l'equilibrio di oggi. Il Makio è un po' più stabile.
+- **Formula** (ticket #16): l'instabilità del pannello è quella del Soul; ogni livello sopra ne aggiunge una quota e ogni livello sotto la toglie. La quota è 0,15, "Instabilità in più per livello" in F4. In una simulazione con un giocatore che reagisce in 0,15-0,22 s, il Makio si tiene circa il 5-7% in più del Soul e un grind di livello 8 circa il 25% in meno.
 - Il backside è un po' più instabile del frontside dello stesso grind.
 - L'equilibrio si corregge con sinistra/destra in tutti i grind.
 - Cadendo da un groove si usano le cadute in avanti e all'indietro, perché il corpo è di traverso.

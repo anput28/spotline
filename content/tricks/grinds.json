@@ -5,7 +5,18 @@
       "name": "Soul",
       "family": "soul",
       "direction": "neutral",
-      "page": 1
+      "page": 1,
+      "level": 2,
+      "contacts": { "back": -0.06, "front": 0.57 }
+    },
+    {
+      "id": "makio",
+      "name": "Makio",
+      "family": "soul",
+      "direction": "up",
+      "page": 1,
+      "level": 1,
+      "contacts": { "back": -0.06 }
     }
   ]
 }

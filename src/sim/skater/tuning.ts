@@ -91,7 +91,8 @@ export const SKATING_SCHEMA = {
   balance: {
     title: "Grind: equilibrio",
     params: {
-      instability: { label: "Instabilità", unit: "1/s²", min: 0, max: 15, step: 0.1, help: "Quanto in fretta uno sbilanciamento tende a crescere da solo." },
+      instability: { label: "Instabilità", unit: "1/s²", min: 0, max: 15, step: 0.1, help: "Quanto in fretta uno sbilanciamento tende a crescere da solo. È quella del Soul: gli altri grind dipendono dal livello." },
+      levelStep: { label: "Instabilità in più per livello", unit: "×", min: 0, max: 0.5, step: 0.01, help: "Quota dell'instabilità aggiunta per ogni livello di difficoltà sopra il Soul, e tolta per ogni livello sotto. A zero tutti i grind sono uguali." },
       disturbance: { label: "Disturbo", unit: "1/s²", min: 0, max: 10, step: 0.1, help: "Forza delle spinte casuali che sbilanciano." },
       timeGrowth: { label: "Crescita del disturbo nel tempo", unit: "1/s", min: 0, max: 2, step: 0.01, help: "Il disturbo cresce del valore × secondi di grind." },
       speedReference: { label: "Velocità di riferimento del disturbo", unit: "m/s", min: 1, max: 30, step: 0.5, help: "A questa velocità il disturbo è doppio rispetto a fermo." },

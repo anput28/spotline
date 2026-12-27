@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { ANIMATION_TUNING, chooseClips, ClipMixer, CrossoverSteps, type SkaterSnapshot } from "./characterAnimation";
+import { loadGrindCatalog } from "../sim/tricks/catalog";
+import { ANIMATION_TUNING, chooseClips, CLIPS, ClipMixer, CrossoverSteps, type SkaterSnapshot } from "./characterAnimation";
 
 const base: SkaterSnapshot = {
   state: "rolling",
@@ -16,6 +17,7 @@ const base: SkaterSnapshot = {
   sinceJump: Number.POSITIVE_INFINITY,
   sinceLanding: Number.POSITIVE_INFINITY,
   obstacle: "right",
+  grind: "soul",
   fall: null,
 };
 
@@ -138,12 +140,17 @@ describe("animazioni del personaggio", () => {
   it("gli altri stati hanno la loro animazione; l'atterraggio ammortizza", () => {
     expect(chooseClips({ ...base, state: "airborne" }).weights).toEqual({ air: 1 });
     expect(chooseClips({ ...base, state: "airborne", fakie: true }).weights).toEqual({ air_fakie: 1 });
-    expect(chooseClips({ ...base, state: "grinding" }).weights).toEqual({ soul: 1 });
-    expect(chooseClips({ ...base, state: "grinding", obstacle: "left" }).weights).toEqual({ soul_mirror: 1 });
-    expect(chooseClips({ ...base, state: "grinding", fakie: true }).weights).toEqual({ soul_fakie: 1 });
-    expect(chooseClips({ ...base, state: "grinding", fakie: true, obstacle: "left" }).weights).toEqual({ soul_mirror_fakie: 1 });
     expect(chooseClips({ ...base, speed: 4, sinceLanding: 0.1 }).weights).toEqual({ land_impact: 1 });
     expect(chooseClips({ ...base, speed: 4, sinceLanding: 0.3 }).weights).toEqual({ land_recover: 1 });
+  });
+
+  it.each(loadGrindCatalog().grinds.map((g) => g.id))("%s: ogni grind del catalogo ha la sua posa, allo specchio e in fakie", (grind) => {
+    const grinding = { ...base, state: "grinding", grind } as const;
+    expect(chooseClips(grinding).weights).toEqual({ [grind]: 1 });
+    expect(chooseClips({ ...grinding, obstacle: "left" }).weights).toEqual({ [`${grind}_mirror`]: 1 });
+    expect(chooseClips({ ...grinding, fakie: true }).weights).toEqual({ [`${grind}_fakie`]: 1 });
+    expect(chooseClips({ ...grinding, fakie: true, obstacle: "left" }).weights).toEqual({ [`${grind}_mirror_fakie`]: 1 });
+    for (const variant of ["", "_mirror", "_fakie", "_mirror_fakie"]) expect(CLIPS).toContain(`${grind}${variant}`);
   });
 
   it.each([
@@ -208,7 +215,7 @@ describe("animazioni del personaggio", () => {
           for (const state of ["rolling", "airborne"] as const) {
             for (const since of [0, 0.12, 0.2, 0.3, 1]) {
               const { weights } = chooseClips({ ...base, speed: 4, state, fakie, jumpCharge: Math.abs(spin), spinCharge: spin, spinRate: spin * FAST, spinLanded: Math.sign(spin), sinceJump: since, sinceLanding: since });
-              expect(Object.values(weights).reduce((a, b) => a + b, 0)).toBeCloseTo(1);
+              expect((Object.values(weights) as number[]).reduce((a, b) => a + b, 0)).toBeCloseTo(1);
             }
           }
         }
@@ -258,7 +265,7 @@ describe("animazioni del personaggio", () => {
       for (const sinceLanding of [0, 0.1, 0.3, 1]) {
         for (const jumpCharge of [0, 0.3, 1]) {
           const { weights } = chooseClips({ ...base, speed: 4, fakie, sinceLanding, jumpCharge });
-          expect(Object.values(weights).reduce((a, b) => a + b, 0)).toBeCloseTo(1);
+          expect((Object.values(weights) as number[]).reduce((a, b) => a + b, 0)).toBeCloseTo(1);
         }
       }
     }

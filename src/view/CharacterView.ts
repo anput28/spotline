@@ -146,7 +146,7 @@ export class CharacterView implements GameModule {
   private placeRoot(grind: GrindContact | null, dt: number, fall: FallPlace | null): void {
     const s = this.skater;
     const { position, ahead } = grind
-      ? stanceOnRail(grind.rail, grind.s, grind.speed >= 0 !== s.fakie ? 1 : -1)
+      ? stanceOnRail(grind.rail, grind.s, grind.speed >= 0 !== s.fakie ? 1 : -1, grind.base.contacts)
       : (fall ?? { position: s.feet, ahead: s.heading });
     const right = Vector3.Cross(fall?.up ?? s.up, ahead).normalize();
     const rotation = Quaternion.RotationQuaternionFromAxis(right, Vector3.Cross(ahead, right).normalize(), ahead);
@@ -242,6 +242,7 @@ export class CharacterView implements GameModule {
       sinceJump: this.sinceJump,
       sinceLanding: this.sinceLanding,
       obstacle: this.bodyObstacle,
+      grind: s.grind?.base.id ?? null,
       fall: s.fall,
     });
   }

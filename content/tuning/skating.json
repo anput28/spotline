@@ -59,6 +59,7 @@
   },
   "balance": {
     "instability": 3,
+    "levelStep": 0.15,
     "disturbance": 2.5,
     "timeGrowth": 0.25,
     "speedReference": 8,

@@ -9,6 +9,7 @@ Serve l'estensione MPFB, quindi senza --factory-startup:
 Scrive <cartella>/angelo-stilizzato.blend (pezzi separati) e <cartella>/export/angelo.glb (tutto unito).
 """
 
+import json
 import math
 import os
 import sys
@@ -36,7 +37,10 @@ CLIPS = {"idle", "turn_left", "turn_right", "crossover_left", "crossover_right",
          "jump_charge_fakie", "jump_takeoff", "jump_takeoff_fakie", "air", "air_fakie", "land_impact", "land_impact_fakie",
          "land_recover", "land_recover_fakie", "spin_windup", "spin_windup_fakie", "spin_windup_mirror", "spin_windup_mirror_fakie",
          "spin_rotate", "spin_rotate_fakie", "spin_rotate_mirror", "spin_rotate_mirror_fakie", "spin_land", "spin_land_mirror",
-         "spin_land_fakie", "soul", "soul_fakie", "soul_mirror", "soul_mirror_fakie", "bail_knees", "bail_back", "bail_grind", "bail_grind_mirror"}
+         "spin_land_fakie", "bail_knees", "bail_back", "bail_grind", "bail_grind_mirror"}
+# le quattro pose di ogni grind del catalogo (make_grind in nico_pose.py)
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../content/tricks/grinds.json"), encoding="utf-8") as catalog:
+    CLIPS |= {grind["id"] + variant for grind in json.load(catalog)["grinds"] for variant in nico_pose.GRIND_VARIANTS}
 
 # le cadute, appoggiate a terra misurando il corpo: fotogramma in cui lo toccano (rest_on_ground)
 FALLS = {"bail_knees": 0, "bail_back": 0, "bail_grind": 9, "bail_grind_mirror": 9}

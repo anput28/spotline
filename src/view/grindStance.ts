@@ -1,25 +1,26 @@
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { Side } from "../sim/grind/obstacle";
 import type { PreparedRail } from "../sim/grind/rails";
+import type { GrindContacts } from "../sim/tricks/catalog";
 
-/** Dove i due pattini toccano lo spigolo nel Soul, nel verso in cui è girato e rispetto all'origine del personaggio (m; nico_pose.py). */
-const BACK_CONTACT = -0.06;
-const FRONT_CONTACT = 0.57;
+/** Con un solo pattino in appoggio il corpo segue il tratto di curva che gli sta sotto: metà della sua lunghezza (m). */
+const SKATE_HALF = 0.12;
 
 /**
- * Origine e direzione del personaggio, girato nel verso `facing` della curva, con tutti e due i pattini sulla curva: dove la pendenza cambia, il pattino davanti
- * è già sul tratto seguente. Oltre la fine la curva continua dritta.
+ * Origine e direzione del personaggio, girato nel verso `facing` della curva, con i pattini in appoggio sulla curva: dove la pendenza cambia, il pattino davanti
+ * è già sul tratto seguente. `contacts` viene dal catalogo dei grind. Oltre la fine la curva continua dritta.
  */
-export function stanceOnRail(rail: PreparedRail, s: number, facing: 1 | -1): { position: Vector3; ahead: Vector3 } {
+export function stanceOnRail(rail: PreparedRail, s: number, facing: 1 | -1, contacts: GrindContacts): { position: Vector3; ahead: Vector3 } {
   const at = (offset: number) => {
     const wanted = s + offset * facing;
     const { point, tangent } = rail.at(wanted);
     const beyond = rail.closed ? 0 : wanted - Math.min(Math.max(wanted, 0), rail.length);
     return point.add(tangent.scale(beyond));
   };
-  const back = at(BACK_CONTACT);
-  const ahead = at(FRONT_CONTACT).subtract(back).normalize();
-  return { position: back.add(ahead.scale(-BACK_CONTACT)), ahead };
+  const touching = Object.values(contacts);
+  const [back, front] = [Math.min(...touching), Math.max(...touching)];
+  const ahead = (touching.length > 1 ? at(front).subtract(at(back)) : at(back + SKATE_HALF).subtract(at(back - SKATE_HALF))).normalize();
+  return { position: at(back).subtract(ahead.scale(back)), ahead };
 }
 
 /**
