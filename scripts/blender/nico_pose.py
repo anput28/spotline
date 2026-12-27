@@ -747,6 +747,34 @@ def build_animations(arm):
         }, royale_arms(late), royale_legs(18, 39.7, -5.7))
     make_groove(arm, "royale", royale_pose, backside_royale_pose)
 
+    # unity (Book of Grinds; Angelo, 2026-12-27): di traverso a gambe incrociate. Il destro, che sta dietro, passa davanti all'altra
+    # gamba dalla parte del petto e il suo pattino va avanti nella marcia. I pattini sono a X, coricati di 45 gradi tutti e due
+    # sul bordo esterno. Le anche sono girate verso la marcia perché i jeans non si attraversino; la schiena compensa. Il margine
+    # è di pochi millimetri: cambiando un numero si ricontrollano i test sui contatti e, a occhio nel foglio, i jeans all'incrocio.
+    UNITY_EDGE = 45
+
+    def unity_legs(front, back, knees):
+        """front e back: (pitch, imbardata, altezza) del pattino davanti (R) e dietro (L), in gradi e metri; knees: dove puntano
+        le ginocchia (R, L), in gradi."""
+        (fp, fy, fz), (bp, by, bz) = front, back
+        return merge(planted(arm, "R", (fp, -UNITY_EDGE, fy), CONTACTS["groove_outer"], (0.22, 0, fz)),
+                     planted(arm, "L", (bp, UNITY_EDGE, by), CONTACTS["groove_outer"], (-0.22, 0, bz)),
+                     {"knee.R": (0, 0, knees[0]), "knee.L": (0, 0, knees[1])})
+
+    def unity_pose(b, late=0.0):
+        """b: il corpo che molleggia, da -1 a 1; late: le braccia, in ritardo."""
+        return merge({
+            "hips": {"loc": (-0.063 + 0.008 * b, 0.29, -0.295 - 0.010 * b), "rot": (8, 2 * b, 22.6)},
+            "spine": (18 + b, -1.5 * b, -0.8), "chest": (10, -1.5 * b, -1.8), "neck": (-6, 0, 0), "head": (-10, 0, 0),
+        }, royale_arms(late), unity_legs((-4.3, 18.4, 0.0024), (-26.6, 14.1, 0.002), (19, 57.3)))
+
+    def backside_unity_pose(b, late=0.0):
+        return merge({
+            "hips": {"loc": (-0.114 + 0.004 * b, 0.28, -0.354 - 0.008 * b), "rot": (8, b, 38.5)},
+            "spine": (18 + b, -1.5 * b, -6.4), "chest": (10, -1.5 * b, -12.1), "neck": (-6, 0, 0), "head": (-10, 0, 0),
+        }, royale_arms(late), unity_legs((13.26, 30, 0.003), (11.94, 17.94, 0.0017), (8.7, 68)))
+    make_groove(arm, "unity", unity_pose, backside_unity_pose)
+
     # bail: in avanti sulle ginocchia, mani a terra (resta nella posa finale)
     b0 = merge(base, {"hips": {"loc": (0, 0, -0.12)}, "spine": (20, 0, 0)})
     b1 = merge({

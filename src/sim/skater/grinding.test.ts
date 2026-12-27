@@ -469,23 +469,24 @@ describe("famiglia groove (ADR 0016)", () => {
   }
 
   const ROWS = [
-    { fakie: false, degrees: 0, trick: "Frontside", royale: "Royale" },
-    { fakie: false, degrees: 180, trick: "Backside", royale: "Backside Royale" },
-    { fakie: true, degrees: 0, trick: "Fakie Backside", royale: "Fakie Backside Royale" },
-    { fakie: true, degrees: 180, trick: "Fakie Frontside", royale: "Fakie Royale" },
-    { fakie: false, degrees: 360, trick: "360 Frontside", royale: "360 Royale" },
-    { fakie: false, degrees: 540, trick: "540 Backside", royale: "540 Backside Royale" },
-    { fakie: true, degrees: 360, trick: "360 Fakie Backside", royale: "360 Fakie Backside Royale" },
-    { fakie: true, degrees: 540, trick: "540 Fakie Frontside", royale: "540 Fakie Royale" },
+    { fakie: false, degrees: 0, trick: "Frontside", royale: "Royale", unity: "Unity" },
+    { fakie: false, degrees: 180, trick: "Backside", royale: "Backside Royale", unity: "Backside Unity" },
+    { fakie: true, degrees: 0, trick: "Fakie Backside", royale: "Fakie Backside Royale", unity: "Fakie Backside Unity" },
+    { fakie: true, degrees: 180, trick: "Fakie Frontside", royale: "Fakie Royale", unity: "Fakie Unity" },
+    { fakie: false, degrees: 360, trick: "360 Frontside", royale: "360 Royale", unity: "360 Unity" },
+    { fakie: false, degrees: 540, trick: "540 Backside", royale: "540 Backside Royale", unity: "540 Backside Unity" },
+    { fakie: true, degrees: 360, trick: "360 Fakie Backside", royale: "360 Fakie Backside Royale", unity: "360 Fakie Backside Unity" },
+    { fakie: true, degrees: 540, trick: "540 Fakie Frontside", royale: "540 Fakie Royale", unity: "540 Fakie Unity" },
   ];
   // ruotando guardando l'ostacolo o alla cieca il nome è lo stesso: alley-oop e truespin qui non ci sono
   const ALL = ROWS.flatMap((row) => SIDES.flatMap((side) => (row.degrees === 0 ? [1] : [1, -1]).map((turn) => ({ ...row, side, degrees: row.degrees * turn }))));
 
-  it.each(ALL)("ostacolo a $side, stacco in fakie $fakie, $degrees gradi: $trick", ({ side, fakie, degrees, trick, royale }) => {
+  it.each(ALL)("ostacolo a $side, stacco in fakie $fakie, $degrees gradi: $trick", ({ side, fakie, degrees, trick, royale, unity }) => {
     const { skater, log } = groove({ side, fakie, degrees });
     expect(start(log).trick).toBe(trick);
     expect(skater.fakie).toBe(trick.includes("Backside"));
     expect(start(groove({ side, fakie, degrees, direction: W }).log).trick).toBe(royale);
+    expect(start(groove({ side, fakie, degrees, direction: S }).log).trick).toBe(unity);
   });
 
   const EXITS = SIDES.flatMap((side) => [

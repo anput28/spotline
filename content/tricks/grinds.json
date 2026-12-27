@@ -54,6 +54,15 @@
       "page": 1,
       "level": 6,
       "contacts": { "back": -0.225, "front": 0.225 }
+    },
+    {
+      "id": "unity",
+      "name": "Unity",
+      "family": "groove",
+      "direction": "down",
+      "page": 1,
+      "level": 7,
+      "contacts": { "back": -0.22, "front": 0.22 }
     }
   ]
 }

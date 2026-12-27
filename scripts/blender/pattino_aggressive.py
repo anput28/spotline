@@ -39,7 +39,7 @@ PANEL_LOW, PANEL_HIGH, PANEL_DEPTH = 0.0190, 0.0480, 0.0030
 CONTACTS = {
     "soul": (0.0535, 0.020, 0.0600),  # sotto l'ala esterna; il telaio passa accanto a un tubo di 5 cm senza entrarci
     "groove": (-WALL_OUT, MIDDLE, AXLE_Z - BOSS + 0.010),  # nell'H-block, sullo spigolo interno del telaio
-    "groove_outer": (WALL_OUT, MIDDLE, AXLE_Z - BOSS + 0.010),  # lo stesso, sullo spigolo esterno: nell'Acid il pattino è girato al contrario, nel Royale quello dietro è inclinato in fuori
+    "groove_outer": (WALL_OUT, MIDDLE, AXLE_Z - BOSS + 0.010),  # lo stesso, sullo spigolo esterno: nell'Acid il pattino è girato al contrario, nel Royale quello dietro è inclinato in fuori, nella Unity tutti e due
 }
 
 

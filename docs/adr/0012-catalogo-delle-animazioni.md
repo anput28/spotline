@@ -81,6 +81,7 @@ Come si producono le animazioni, comuni a tutti i personaggi, lo dice l'ADR 0013
 | 34d | `acid` | ciclo | Acid: il piede dietro come nel Soul, quello davanti girato al contrario, con la punta verso il vuoto (Angelo, 2026-12-27; ADR 0015). | A + Soul |
 | 34e | `groove`, `groove_fakie` | ciclo | Frontside e Backside: pattini di traverso nell'H-block, gambe larghe a campana e braccia aperte, petto o schiena verso l'ostacolo (ADR 0015). | Groove |
 | 34f | `royale`, `royale_fakie` | ciclo | Royale e Backside Royale: di traverso come nel Frontside, con tutti e due i pattini inclinati all'indietro, piedi vicini e ginocchia piegate (ADR 0015). | W + Groove |
+| 34g | `unity`, `unity_fakie` | ciclo | Unity e Backside Unity: di traverso a gambe incrociate, con i pattini a X appoggiati tutti e due sul lato esterno (ADR 0015). | S + Groove |
 | 35 | `grind_exit_jump`, `grind_exit_end` | una volta | Uscita con salto dalla curva, oppure a fine curva scivolando via e ammortizzando. | come oggi |
 
 Per lo sbilanciamento del Soul (punto 14 di Angelo) basta **una sola animazione di base** con due pose estreme, avanti e dietro, mescolate di continuo secondo l'equilibrio: non servono animazioni complete per ogni sbilanciamento.
