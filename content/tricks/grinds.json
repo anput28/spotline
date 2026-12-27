@@ -17,6 +17,24 @@
       "page": 1,
       "level": 1,
       "contacts": { "back": -0.06 }
+    },
+    {
+      "id": "mizou",
+      "name": "Mizou",
+      "family": "soul",
+      "direction": "down",
+      "page": 1,
+      "level": 4,
+      "contacts": { "back": -0.4, "front": 0.2 }
+    },
+    {
+      "id": "acid",
+      "name": "Acid",
+      "family": "soul",
+      "direction": "left",
+      "page": 1,
+      "level": 5,
+      "contacts": { "back": -0.06, "front": 0.57 }
     }
   ]
 }

@@ -39,7 +39,7 @@ Il deploy su GitHub Pages avviene in automatico a ogni push su `main` o `alterna
 | Debug livello: collisioni, linee di grind, partenza | F3 | |
 | Parametri di pattinata, grind, superfici e camera (anche nella versione pubblicata) | F4 | |
 
-Per ora i grind sono il Soul (Q) e il Makio (W + Q); le altre direzioni danno il Soul. Le regole sono nell'[ADR 0016](docs/adr/0016-regole-dei-grind-spin-e-grab.md), lo schema completo è in [docs/input-system.md](docs/input-system.md).
+Per ora i grind sono quelli della famiglia soul: Soul (Q), Makio (W + Q), Mizou (S + Q) e Acid (A + Q); le altre direzioni danno il Soul. Le regole sono nell'[ADR 0016](docs/adr/0016-regole-dei-grind-spin-e-grab.md), lo schema completo è in [docs/input-system.md](docs/input-system.md).
 
 ## Pipeline degli asset
 

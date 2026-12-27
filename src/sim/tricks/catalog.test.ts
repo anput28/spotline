@@ -48,9 +48,13 @@ describe("catalogo dei grind", () => {
     expect(validateGrindCatalog({ grinds: [{ ...soul, contacts: { back: 0, front: 0.5 } }] })).toEqual([]);
   });
 
-  it("il Makio è il grind più facile, poi viene il Soul", () => {
-    const byLevel = [...loadGrindCatalog().grinds].sort((a, b) => a.level - b.level);
-    expect(byLevel.slice(0, 2).map((g) => g.name)).toEqual(["Makio", "Soul"]);
-    expect(loadGrindCatalog().find("soul", "up", 1)?.name).toBe("Makio");
+  it("i livelli sono quelli dell'ADR 0016", () => {
+    const levels = Object.fromEntries(loadGrindCatalog().grinds.map((g) => [g.name, g.level]));
+    expect(levels).toEqual({ Makio: 1, Soul: 2, Mizou: 4, Acid: 5 });
+  });
+
+  it("la famiglia soul è completa: W Makio, S Mizou, A Acid", () => {
+    const catalog = loadGrindCatalog();
+    expect((["neutral", "up", "down", "left"] as const).map((d) => catalog.find("soul", d, 1)?.name)).toEqual(["Soul", "Makio", "Mizou", "Acid"]);
   });
 });

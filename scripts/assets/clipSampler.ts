@@ -14,12 +14,35 @@ export interface Frame {
   skate(side: Side): Vec3;
   /** Quota del punto più basso di tutto il corpo, vestiti compresi (m). */
   lowest(): number;
-  /** Punti fitti su tutta la superficie di un pattino, per misurare quanto dista da un ostacolo (m). */
-  skateSurface(side: Side): Vec3[];
+  /** Punti fitti su tutta la superficie di un pattino, per misurare quanto dista da un ostacolo (m); con `only` solo quelli, per numero: sono molti e spostarli è lento. */
+  skateSurface(side: Side, only?: readonly number[]): Vec3[];
 }
 
-/** I fotogrammi di un'animazione del file, uno per ogni chiave, con lo scheletro in posa. */
+/** Quello che è uguale in tutte le animazioni di un file: vertici e superfici dei pattini. Si calcola una volta, perché è lento. */
+interface Shapes {
+  skates: Record<Side, Vec3[]>;
+  body: ReturnType<typeof bodyVertices>;
+  surfaces: Partial<Record<Side, Vec3[]>>;
+}
+const shapes = new WeakMap<Document, Shapes>();
+const sampled = new WeakMap<Document, Map<string, Frame[]>>();
+
+/** I fotogrammi di un'animazione del file, uno per ogni chiave, con lo scheletro in posa. Il file non deve cambiare tra una chiamata e l'altra. */
 export function framesOf(doc: Document, clip: string): Frame[] {
+  const known = sampled.get(doc) ?? new Map<string, Frame[]>();
+  sampled.set(doc, known);
+  const frames = known.get(clip) ?? sampleFrames(doc, clip);
+  known.set(clip, frames);
+  return frames;
+}
+
+function shapesOf(doc: Document): Shapes {
+  const known = shapes.get(doc) ?? { skates: { l: skatePoints(doc, "l"), r: skatePoints(doc, "r") }, body: bodyVertices(doc), surfaces: {} };
+  shapes.set(doc, known);
+  return known;
+}
+
+function sampleFrames(doc: Document, clip: string): Frame[] {
   const animation = doc.getRoot().listAnimations().find((a) => a.getName() === clip);
   if (!animation) throw new Error(`animazione ${clip} non trovata`);
   const channels = animation.listChannels();
@@ -27,9 +50,7 @@ export function framesOf(doc: Document, clip: string): Frame[] {
   const joints = doc.getRoot().listSkins()[0].listJoints();
   const head = joints.findIndex((joint) => joint.getName() === "head");
   const headInverse: number[] = doc.getRoot().listSkins()[0].getInverseBindMatrices()!.getElement(head, []);
-  const skates = { l: skatePoints(doc, "l"), r: skatePoints(doc, "r") };
-  const body = bodyVertices(doc);
-  const surfaces: Partial<Record<Side, Vec3[]>> = {};
+  const { skates, body, surfaces } = shapesOf(doc);
   return Array.from({ length: count }, (_, i) => {
     for (const channel of channels) {
       const output = channel.getSampler()!.getOutput()!;
@@ -57,9 +78,10 @@ export function framesOf(doc: Document, clip: string): Frame[] {
           influences.reduce((sum, [j, weight]) => sum + weight * (heights[j][0] * x + heights[j][1] * y + heights[j][2] * z + heights[j][3]), 0);
         return body.vertices.reduce((low, vertex) => Math.min(low, height(vertex)), Number.POSITIVE_INFINITY);
       },
-      skateSurface: (side) => {
+      skateSurface: (side, only) => {
         const matrix = matrices.get(`foot_${side}`)!;
-        return (surfaces[side] ??= skateSurfacePoints(doc, side)).map((p) => transform(matrix, p));
+        const points = (surfaces[side] ??= skateSurfacePoints(doc, side));
+        return (only ? only.map((k) => points[k]) : points).map((p) => transform(matrix, p));
       },
     };
   });

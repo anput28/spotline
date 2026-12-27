@@ -375,17 +375,24 @@ def make_action(arm, name, keys, period=0, flow=False, shoulders=None, gaze=None
 GRIND_VARIANTS = ("", "_mirror", "_fakie", "_mirror_fakie")  # le pose di ogni grind, dopo il suo id
 
 
-def make_grind(arm, name, keys, period):
-    """Le quattro pose di un grind (grindClip in src/view/characterAnimation.ts), dalle chiavi di quella in avanti con l'ostacolo a destra.
+GRIND_PERIOD = 80  # durata del ciclo (fotogrammi)
+
+
+def make_grind(arm, name, pose, open_side=-1):
+    """Le quattro pose di un grind (grindClip in src/view/characterAnimation.ts), da quella in avanti con l'ostacolo a destra.
+
+    `pose(b, late)`: b è il corpo che molleggia, da -1 a 1; late le braccia, in ritardo.
 
     Allo specchio: con l'ostacolo a sinistra il telaio del pattino d'appoggio ci entrerebbe. In fakie i pattini sono gli stessi e si
-    scivola verso +Y: il corpo non gira, e il busto si apre verso l'ostacolo, dove anche e spalle sono già girate, finché lo
-    sguardo arriva dove si va.
+    scivola verso +Y: il corpo non gira, e il busto si apre dalla parte in cui anche e spalle sono già girate, finché lo sguardo
+    arriva dove si va. `open_side` è quella parte nella posa in avanti: -1 verso l'ostacolo, 1 verso il vuoto.
     """
+    phases = [(f, 2 * math.pi * f / GRIND_PERIOD) for f in range(0, GRIND_PERIOD, 5)]
+    keys = [(f, pose(math.sin(a), math.sin(a - 0.8))) for f, a in phases]
     turn, up = GRIND_FAKIE_GAZE
-    for suffix, side, variant in (("", -1, keys), ("_mirror", 1, [(f, mirror_pose(p)) for f, p in keys])):
-        make_action(arm, name + suffix, variant, period, flow=True, gaze=GRIND_GAZE)
-        make_action(arm, name + suffix + "_fakie", variant, period, flow=True, shoulders=side * FAKIE_SHOULDERS, gaze=(side * turn, up))
+    for suffix, side, variant in (("", open_side, keys), ("_mirror", -open_side, [(f, mirror_pose(p)) for f, p in keys])):
+        make_action(arm, name + suffix, variant, GRIND_PERIOD, flow=True, gaze=GRIND_GAZE)
+        make_action(arm, name + suffix + "_fakie", variant, GRIND_PERIOD, flow=True, shoulders=side * FAKIE_SHOULDERS, gaze=(side * turn, up))
 
 
 def build_animations(arm):
@@ -616,8 +623,7 @@ def build_animations(arm):
             "forearm.L": (-34, 0, 0), "forearm.R": (-40 + 4 * late, 0, 0),
             "hand.L": (0, 0, 10), "hand.R": (0, 0, -10), "knee.L": (0, 0, 45), "knee.R": (0, 0, 0),
         }, soul_feet)
-    soul_keys = [(f, soul_pose(math.sin(math.pi * f / 40), math.sin(math.pi * f / 40 - 0.8))) for f in range(0, 80, 5)]
-    make_grind(arm, "soul", soul_keys, 80)
+    make_grind(arm, "soul", soul_pose)
 
     # makio (Angelo, 2026-12-27): il destro, dietro, è come nel Soul e porta tutto il peso; il sinistro è sollevato accanto,
     # senza toccare nulla, con le ginocchia vicine. Nessuna presa: le braccia aperte tengono l'equilibrio.
@@ -632,8 +638,38 @@ def build_animations(arm):
             "hand.L": (0, 0, 10), "hand.R": (0, 0, -10), "knee.L": (0, 0, 0), "knee.R": (0, 0, 0),
         }, planted(arm, "R", (0, 0, 0), CONTACTS["soul"], (0, 0.06, 0)),
             {"foot_ik.L": {"loc": (0.225 + 0.004 * late, -0.012 * late, 0.27 + 0.010 * late), "rot": (14 + 3 * late, 0, 0)}})
-    makio_keys = [(f, makio_pose(math.sin(math.pi * f / 40), math.sin(math.pi * f / 40 - 0.8))) for f in range(0, 80, 5)]
-    make_grind(arm, "makio", makio_keys, 80)
+    make_grind(arm, "makio", makio_pose)
+
+    # mizou (Angelo, 2026-12-27; Book of Grinds): il destro, davanti, è dritto sulla soul plate e porta il peso. Il sinistro,
+    # dietro, è di traverso con lo spigolo nell'H-block, dal lato interno: punta bassa verso il vuoto, tallone sopra l'ostacolo.
+    # Il busto è aperto verso il vuoto.
+    def mizou_pose(b, late=0.0):
+        """b: il corpo che molleggia sul piede davanti, da -1 a 1; late: le braccia, in ritardo."""
+        return merge({
+            "hips": {"loc": (0.085 + 0.006 * b, -0.10, -0.30 - 0.008 * b), "rot": (0, 2 * b, 38)},
+            "spine": (14 + b, -1.5 * b, -4), "chest": (8, -1.5 * b, -6), "neck": (-6, 0, 0), "head": (-10, 0, 0),
+            "shoulder.L": (0, 0, -4), "shoulder.R": (0, 0, 4),
+            "upper_arm.L": (-24 + 4 * late, -8 - 5 * late, -8), "upper_arm.R": (-52 - 4 * late, 4 - 5 * late, 10),
+            "forearm.L": (-34, 0, 0), "forearm.R": (-28 + 4 * late, 0, 0),
+            "hand.L": (0, 0, 10), "hand.R": (0, 0, -10), "knee.L": (0, 0, -40), "knee.R": (0, 0, 8),
+        }, planted(arm, "R", (0, 0, 0), CONTACTS["soul"], (0, -0.20, 0)),
+            planted(arm, "L", (18, -36, 90), CONTACTS["groove"], (0, 0.40, 0)))
+    make_grind(arm, "mizou", mizou_pose, open_side=1)
+
+    # acid (Angelo, 2026-12-27; Book of Grinds): dietro è come il Soul. Il sinistro, davanti a gamba distesa, è girato al
+    # contrario: punta bassa verso il vuoto, tallone sopra l'ostacolo, spigolo nell'H-block dal lato esterno. Anche quasi dritte.
+    def acid_pose(b, late=0.0):
+        """b: il corpo che molleggia sul piede dietro, da -1 a 1; late: le braccia, in ritardo."""
+        return merge({
+            "hips": {"loc": (0.075 + 0.006 * b, 0.11, -0.35 - 0.008 * b), "rot": (0, 2 * b, -8)},
+            "spine": (14 + b, -1.5 * b, -4), "chest": (8, -1.5 * b, -4), "neck": (-6, 0, 0), "head": (-10, 0, 0),
+            "shoulder.L": (0, 0, -6), "shoulder.R": (0, 0, 6),
+            "upper_arm.L": (-50 + 4 * late, -10 - 5 * late, -8), "upper_arm.R": (-20 - 4 * late, 14 - 5 * late, 10),
+            "forearm.L": (-28, 0, 0), "forearm.R": (-30 + 4 * late, 0, 0),
+            "hand.L": (0, 0, 10), "hand.R": (0, 0, -10), "knee.L": (0, 0, -55), "knee.R": (0, 0, 0),
+        }, planted(arm, "R", (0, 0, 0), CONTACTS["soul"], (0, 0.06, 0)),
+            planted(arm, "L", (18, 36, 90), CONTACTS["groove_outer"], (0, -0.57, 0)))
+    make_grind(arm, "acid", acid_pose)
 
     # bail: in avanti sulle ginocchia, mani a terra (resta nella posa finale)
     b0 = merge(base, {"hips": {"loc": (0, 0, -0.12)}, "spine": (20, 0, 0)})

@@ -53,7 +53,7 @@ const CATALOG = new GrindCatalog([
   { id: "acid", name: "Acid", family: "soul", direction: "left", page: 1, level: 3, contacts: { back: 0 } },
   { id: "groove", name: "Groove", family: "groove", direction: "neutral", page: 1, level: 4, contacts: { back: 0 } },
 ]);
-const [W, A, D] = [{ y: 1 }, { x: -1 }, { x: 1 }];
+const [W, S, A, D] = [{ y: 1 }, { y: -1 }, { x: -1 }, { x: 1 }];
 
 describe("scelta del trick (ADR 0016)", () => {
   /** Esegue un passo per ogni input lontano dal rail, poi arriva sul rail: restituisce il grind agganciato. */
@@ -298,10 +298,17 @@ describe("verso e nome, famiglia soul (ADR 0016)", () => {
     expect(skater.heading.z).toBeCloseTo(backward ? -1 : 1);
   });
 
-  it.each(bothSides)("Makio, ostacolo a $side, stacco in fakie $fakie, $degrees gradi: le stesse varianti del Soul", ({ side, fakie, degrees, trick }) => {
-    const { skater, log } = spinInto({ world: ledge(side), fakie, degrees, direction: W });
-    expect(start(log)).toMatchObject({ trick: trick.replace("Soul", "Makio"), base: "Makio" });
-    expect(skater.grind?.base.id).toBe("makio");
+  describe.each([
+    { id: "makio", name: "Makio", direction: W },
+    { id: "mizou", name: "Mizou", direction: S },
+    { id: "acid", name: "Acid", direction: A },
+  ])("$name", ({ id, name, direction }) => {
+    it.each(bothSides)("ostacolo a $side, stacco in fakie $fakie, $degrees gradi: le stesse varianti del Soul", ({ side, fakie, degrees, backward, trick }) => {
+      const { skater, log } = spinInto({ world: ledge(side), fakie, degrees, direction });
+      expect(start(log)).toMatchObject({ trick: trick.replace("Soul", name), base: name });
+      expect(skater.grind?.base.id).toBe(id);
+      expect(skater.fakie).toBe(backward);
+    });
   });
 
   it.each([

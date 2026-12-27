@@ -11,7 +11,7 @@
 L'obiettivo del prototipo sono **movimenti realistici da skater**, non le animazioni essenziali dei giochi di vent'anni fa. Angelo ha stilato la lista dei movimenti; dopo le domande di dettaglio e le proposte accettate, questo ADR la fissa e indica quali animazioni chiedono comportamenti nuovi nella simulazione.
 
 Come si producono le animazioni, comuni a tutti i personaggi, lo dice l'ADR 0013. Regole valide per tutto il catalogo:
-- piede sinistro avanti (eccezione sui grind con l'ostacolo alla sinistra del corpo: ADR 0015, "Soul allo specchio");
+- piede sinistro avanti (eccezione sui grind con l'ostacolo alla sinistra del corpo: ADR 0015, "Soul allo specchio"; nel Mizou è il contrario, perché sulla soul plate va il piede davanti);
 - animazioni sul posto (lo spostamento lo dà la simulazione);
 - pattini a terra fissati con l'IK;
 - fusioni nel gioco con i pesi.
@@ -77,6 +77,8 @@ Come si producono le animazioni, comuni a tutti i personaggi, lo dice l'ADR 0013
 | 33 | `soul_danger` | fusione | Grind in pericolo: braccia che si agitano e busto che corregge vicino al limite. | equilibrio vicino al limite |
 | 34 | `alley_oop_soul` | posa | Soul con il corpo girato dal lato opposto. | come oggi |
 | 34b | `makio` | ciclo | Makio: il piede dietro come nel Soul, quello davanti sollevato accanto (Angelo, 2026-12-27; ADR 0015). | W + Soul |
+| 34c | `mizou` | ciclo | Mizou: davanti il piede sulla soul plate, dietro quello di traverso con la punta verso il vuoto (Angelo, 2026-12-27; ADR 0015). | S + Soul |
+| 34d | `acid` | ciclo | Acid: il piede dietro come nel Soul, quello davanti girato al contrario, con la punta verso il vuoto (Angelo, 2026-12-27; ADR 0015). | A + Soul |
 | 35 | `grind_exit_jump`, `grind_exit_end` | una volta | Uscita con salto dalla curva, oppure a fine curva scivolando via e ammortizzando. | come oggi |
 
 Per lo sbilanciamento del Soul (punto 14 di Angelo) basta **una sola animazione di base** con due pose estreme, avanti e dietro, mescolate di continuo secondo l'equilibrio: non servono animazioni complete per ogni sbilanciamento.
