@@ -203,7 +203,7 @@ const SEQUENCES: Sequence[] = (() => {
   const spin = (degrees: number) => [{ hold: ["ArrowUp"], seconds: 0.8 }, { hold: ["ArrowUp", "Space"], seconds: 0.5 }, { hold: ["ArrowRight"], seconds: degrees / 540 }, { hold: free, seconds: 3 }];
   const behind = (dx: number, dz: number) => `${place(...SUN, dx, dz, 3)} advance(8);`;
   // nel grind si tiene premuto un lato finché si perde l'equilibrio
-  const lean = (side: string, button = "KeyQ") => [{ hold: [button], seconds: 0.1 }, { hold: free, seconds: 0.4 }, { hold: [side], seconds: 2.2 }];
+  const lean = (side: string, ...keys: string[]) => [{ hold: keys.length > 0 ? keys : ["KeyQ"], seconds: 0.1 }, { hold: free, seconds: 0.4 }, { hold: [side], seconds: 2.2 }];
   const fall = { from: 2.0, every: 0.12, fall: true };
   const slip = { from: 1.25, every: 0.12, fall: true };
   const hops = [{ hold: free, seconds: 0.3 }, ...short, ...short, ...short];
@@ -273,6 +273,10 @@ const SEQUENCES: Sequence[] = (() => {
     { name: "caduta-backside-avanti", at: `${behind(0, 1)} ${onLedge(14.95, -1)}`, phases: lean("ArrowLeft", "KeyE"), ...slip, fakie: true },
     { name: "caduta-backside-indietro", at: `${behind(0, 1)} ${onLedge(14.95, -1)}`, phases: lean("ArrowRight", "KeyE"), ...slip, from: 0.85, fakie: true },
     { name: "caduta-frontside-coping", at: `${behind(0, 1)} ${onCoping}`, phases: lean("ArrowLeft", "KeyE"), ...slip },
+    { name: "caduta-royale-avanti", at: `${behind(0, -1)} ${onLedge(14.95, 1)}`, phases: lean("ArrowRight", "KeyW", "KeyE"), ...slip, from: 0.85 },
+    { name: "caduta-royale-indietro", at: `${behind(0, -1)} ${onLedge(14.95, 1)}`, phases: lean("ArrowLeft", "KeyW", "KeyE"), ...slip },
+    { name: "caduta-royale-backside-avanti", at: `${behind(0, 1)} ${onLedge(14.95, -1)}`, phases: lean("ArrowLeft", "KeyW", "KeyE"), ...slip, fakie: true },
+    { name: "caduta-royale-backside-indietro", at: `${behind(0, 1)} ${onLedge(14.95, -1)}`, phases: lean("ArrowRight", "KeyW", "KeyE"), ...slip, from: 0.85, fakie: true },
     { name: "caduta-coping", at: `${behind(0, 1)} ${onCoping}`, phases: lean("ArrowLeft"), ...slip },
     { name: "caduta-coping-destra", at: `${behind(0, 1)} ${onCoping}`, phases: lean("ArrowRight"), ...slip, from: 0.85 },
     { name: "caduta-rail", at: "onRail();", phases: lean("ArrowLeft"), ...slip, location: "test-park" },

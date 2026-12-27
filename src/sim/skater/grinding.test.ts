@@ -3,7 +3,7 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { InputFrame } from "../../core/actions";
 import { EventBus } from "../../core/events";
 import { RailNetwork } from "../grind/rails";
-import { GrindCatalog, loadGrindCatalog } from "../tricks/catalog";
+import { GrindCatalog } from "../tricks/catalog";
 import type { SkaterEvents } from "./events";
 import { Skater } from "./Skater";
 import { createDefaultTuning, type SkatingTuning } from "./tuning";
@@ -448,15 +448,10 @@ describe("famiglia groove (ADR 0016)", () => {
   const SIDES = ["right", "left"] as const;
   const edge = { ...metalRail, surface: "concrete", kind: "ledge", points: [new Vector3(0, RAIL_Y, -5), new Vector3(0, RAIL_Y, 40)] };
   const ledge = (side: "right" | "left") => new LedgeWorld(RAIL_Y, side === "right" ? 0 : -LEDGE_WIDTH, side === "right" ? LEDGE_WIDTH : 0);
-  /** Catalogo con un secondo groove, per i nomi che aggiungono "Backside". */
-  const GROOVES = new GrindCatalog([
-    ...loadGrindCatalog().grinds.filter((g) => g.family === "groove" && g.direction === "neutral"),
-    { id: "royale", name: "Royale", family: "groove", direction: "up", page: 1, level: 6, contacts: { back: -0.3, front: 0.3 } },
-  ]);
 
   /** Stacca lontano dallo spigolo verso +z, ruota in volo di `degrees` (positivi a destra) e ci cade sopra chiedendo un groove. */
   function groove({ side = "right", fakie = false, degrees = 0, direction = {}, rail = edge, tuning }: { side?: "right" | "left"; fakie?: boolean; degrees?: number; direction?: { x?: number; y?: number }; rail?: typeof edge; tuning?: SkatingTuning }) {
-    const s = setup({ world: ledge(side), rail, catalog: GROOVES, tuning });
+    const s = setup({ world: ledge(side), rail, tuning });
     const { skater } = s;
     s.tuning.spin.assistAngle = 0;
     skater.heading = new Vector3(0, 0, fakie ? -1 : 1);

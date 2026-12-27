@@ -717,6 +717,36 @@ def build_animations(arm):
         }, groove_arms(late), groove_legs(18, 0, 22))  # inclinando il pattino le punte vanno già in fuori
     make_groove(arm, "groove", frontside_pose, backside_pose)
 
+    # royale (Book of Grinds; Angelo, 2026-12-27): di traverso come nel Frontside, ma i pattini sono inclinati tutti e due
+    # all'indietro, con le ruote verso dove si va. Il sinistro, davanti, ha lo spigolo sul lato interno del telaio come nel
+    # Frontside; il destro, dietro, su quello esterno. Piedi più vicini, ginocchia piegate; anche le gambe
+    # pendono all'indietro, con il bacino un po' dietro la metà.
+    def royale_legs(pitch, roll, yaw):
+        """roll: quanto i gambali pendono all'indietro; yaw: quanto le punte vanno verso la marcia (gradi). Con le punte alte o basse
+        gli stessi numeri danno pose diverse: questi fanno pendere i pattini allo stesso modo in Royale e Backside Royale (Angelo, 2026-12-27)."""
+        return merge(planted(arm, "L", (pitch, -roll, yaw), CONTACTS["groove"], (0.225, 0, 0)),
+                     planted(arm, "R", (pitch, -roll, yaw), CONTACTS["groove_outer"], (-0.225, 0, 0)),
+                     {"knee.L": (0, 0, -20), "knee.R": (0, 0, -20)})  # le ginocchia vanno indietro con i gambali
+
+    def royale_arms(late):
+        return {"shoulder.L": (0, 0, -4), "shoulder.R": (0, 0, 0),
+                "upper_arm.L": (-24 + 4 * late, -26 - 5 * late, -14), "upper_arm.R": (-22 - 4 * late, 26 - 5 * late, -8),
+                "forearm.L": (-34, 0, 0), "forearm.R": (-38 + 4 * late, 0, 0), "hand.L": (0, 0, 10), "hand.R": (0, 0, -10)}
+
+    def royale_pose(b, late=0.0):
+        """b: il corpo che molleggia, da -1 a 1; late: le braccia, in ritardo."""
+        return merge({
+            "hips": {"loc": (-0.15 + 0.008 * b, 0.17, -0.30 - 0.010 * b), "rot": (8, 2 * b, 6)},
+            "spine": (18 + b, -1.5 * b, 5), "chest": (10, -1.5 * b, 9), "neck": (-6, 0, 0), "head": (-10, 0, 0),
+        }, royale_arms(late), royale_legs(-18, 38.8, 11.2))
+
+    def backside_royale_pose(b, late=0.0):
+        return merge({
+            "hips": {"loc": (-0.15 + 0.008 * b, 0.12, -0.28 - 0.010 * b), "rot": (8, 2 * b, 6)},
+            "spine": (18 + b, -1.5 * b, 5), "chest": (10, -1.5 * b, 9), "neck": (-6, 0, 0), "head": (-10, 0, 0),
+        }, royale_arms(late), royale_legs(18, 39.7, -5.7))
+    make_groove(arm, "royale", royale_pose, backside_royale_pose)
+
     # bail: in avanti sulle ginocchia, mani a terra (resta nella posa finale)
     b0 = merge(base, {"hips": {"loc": (0, 0, -0.12)}, "spine": (20, 0, 0)})
     b1 = merge({

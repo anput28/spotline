@@ -480,20 +480,24 @@ describe.each(posesOf("makio"))("Angelo pubblicato, posizione dei piedi: $clip",
   });
 });
 
-describe.each(["makio", "mizou", "acid", "groove"].flatMap(posesOf))("Angelo pubblicato, $clip", ({ clip }) => {
+describe.each(["makio", "mizou", "acid", "groove", "royale"].flatMap(posesOf))("Angelo pubblicato, $clip", ({ clip }) => {
   it("i pattini non si toccano", { timeout: 30_000 }, () => {
     expect(skateGap(framesOf(published, clip))).toBeGreaterThan(0.02);
   });
 });
 
+/** La parte del pattino sopra l'ostacolo è più alta di quella verso il vuoto. */
+function expectHighOverObstacle(frame: Frame, side: "l" | "r", obstacle: number): void {
+  const points = frame.skateSurface(side);
+  const mean = (part: (readonly number[])[]) => part.reduce((sum, [, y]) => sum + y, 0) / part.length;
+  expect(mean(points.filter(([x]) => x * obstacle > 0.05))).toBeGreaterThan(mean(points.filter(([x]) => x * obstacle < -0.05)) + 0.02);
+}
+
 /** Un pattino di traverso con la punta verso il vuoto, più bassa del tallone, che sta sopra l'ostacolo. */
 function expectToeOut(frames: readonly Frame[], side: string, obstacle: number): void {
   // il pattino è a 90 gradi, ma è inclinato: la punta, più bassa della caviglia, si sposta di circa 30 lungo la curva
   for (const frame of frames) expect(Math.abs(skateDirection(frame, side, obstacle) + 90)).toBeLessThan(40);
-  const points = frames[0].skateSurface(side as "l" | "r"); // basta un fotogramma: nel grind i pattini stanno fermi
-  const mean = (part: (readonly number[])[]) => part.reduce((sum, [, y]) => sum + y, 0) / part.length;
-  const [over, outside] = [points.filter(([x]) => x * obstacle > 0.05), points.filter(([x]) => x * obstacle < -0.05)];
-  expect(mean(over)).toBeGreaterThan(mean(outside) + 0.02);
+  expectHighOverObstacle(frames[0], side as "l" | "r", obstacle); // basta un fotogramma: nel grind i pattini stanno fermi
 }
 
 /** Dove tocca un pattino di traverso: metri dal centro del telaio verso il lato esterno del piede (positivi) o interno. Si legge sullo stesso punto del pattino da fermo, quando è dritto. */
@@ -550,6 +554,23 @@ describe.each(posesOf("acid"))("Angelo pubblicato, posizione dei piedi: $clip", 
   });
 });
 
+describe.each([...GROOVES].flatMap(posesOf))("Angelo pubblicato, corpo di traverso: $clip", ({ grind, clip, obstacle, back, front }) => {
+  const frames = grindFrames(grind, clip);
+
+  it("la parte del pattino sopra l'ostacolo, punte in frontside e talloni in backside, è più alta di quella fuori", () => {
+    for (const side of [back, front]) expectHighOverObstacle(frames[0], side, obstacle);
+  });
+
+  it("tutte e due le braccia sono aperte in fuori, una davanti e una dietro lungo la marcia", () => {
+    for (const frame of frames) {
+      for (const [side, way] of [[front, 1], [back, -1]] as const) {
+        const [shoulder, hand] = [frame.bone(`upperarm_${side}`), frame.bone(`hand_${side}`)];
+        expect((hand[2] - shoulder[2]) * way, `hand_${side}`).toBeGreaterThan(0.25);
+      }
+    }
+  });
+});
+
 describe.each(posesOf("groove"))("Angelo pubblicato, posizione dei piedi: $clip", ({ grind, clip, obstacle, back, front, fakie }) => {
   const frames = grindFrames(grind, clip);
   const { contacts } = loadGrindCatalog().grinds.find((g) => g.id === grind)!;
@@ -563,14 +584,6 @@ describe.each(posesOf("groove"))("Angelo pubblicato, posizione dei piedi: $clip"
         expect(outward, `foot_${side}`).toBeLessThan(35);
       }
       expect(Math.abs(hipsToObstacle(frame, obstacle) * chest - 90)).toBeLessThan(20);
-    }
-  });
-
-  it("la parte del pattino sopra l'ostacolo, punte in frontside e talloni in backside, è più alta di quella fuori", () => {
-    const mean = (part: (readonly number[])[]) => part.reduce((sum, [, y]) => sum + y, 0) / part.length;
-    for (const side of [back, front]) {
-      const points = frames[0].skateSurface(side);
-      expect(mean(points.filter(([x]) => x * obstacle > 0.05))).toBeGreaterThan(mean(points.filter(([x]) => x * obstacle < -0.05)) + 0.02);
     }
   });
 
@@ -593,12 +606,75 @@ describe.each(posesOf("groove"))("Angelo pubblicato, posizione dei piedi: $clip"
       expect(Math.abs(at) - Math.abs(frames[0].bone(`foot_${side}`)[2]), `foot_${side}`).toBeGreaterThan(0.03);
     }
   });
+});
 
-  it("tutte e due le braccia sono aperte in fuori, una davanti e una dietro lungo la marcia", () => {
+/** Quanto un pattino pende all'indietro lungo la marcia (gradi). Il pattino da fermo dice qual è il suo alto. */
+function skateTilt(frame: Frame, side: "l" | "r"): number {
+  const [rest] = framesOf(published, "idle");
+  const points = rest.skateSurface(side);
+  const top = points.reduce((best, p, i) => (p[1] > points[best][1] ? i : best), 0);
+  const beside = (p: readonly number[]) => Math.hypot(p[0] - points[top][0], p[2] - points[top][2]);
+  const under = points.reduce((best, p, i) => (p[1] < points[top][1] - 0.15 && (best < 0 || beside(p) < beside(points[best])) ? i : best), -1);
+  const [high, low] = frame.skateSurface(side, [top, under]);
+  return (Math.atan2(low[2] - high[2], high[1] - low[1]) * 180) / Math.PI;
+}
+
+it.each(["right", "left"] as const)("Royale e Backside Royale hanno i pattini inclinati allo stesso modo (ostacolo a %s)", (side) => {
+  const [frontside, backside] = [false, true].map((fakie) => {
+    const pose = posesOf("royale").find(({ clip }) => clip === grindClip("royale", side, fakie))!;
+    const [frame] = grindFrames("royale", pose.clip);
+    return [pose.front, pose.back].map((skate) => skateTilt(frame, skate));
+  });
+  for (const [i, skate] of ["davanti", "dietro"].entries()) {
+    expect(Math.abs(backside[i] - frontside[i]), `${skate}: ${frontside[i]} e ${backside[i]}`).toBeLessThan(1);
+  }
+});
+
+describe.each(posesOf("royale"))("Angelo pubblicato, posizione dei piedi: $clip", ({ grind, clip, obstacle, back, front, fakie }) => {
+  const frames = grindFrames(grind, clip);
+  const chest = fakie ? -1 : 1; // 1 se il petto è verso l'ostacolo
+
+  it("il corpo è di traverso: petto verso l'ostacolo nel Royale, schiena nel Backside Royale, con i pattini quasi paralleli", () => {
     for (const frame of frames) {
-      for (const [side, way] of [[front, 1], [back, -1]] as const) {
-        const [shoulder, hand] = [frame.bone(`upperarm_${side}`), frame.bone(`hand_${side}`)];
-        expect((hand[2] - shoulder[2]) * way, `hand_${side}`).toBeGreaterThan(0.25);
+      expect(Math.abs(hipsToObstacle(frame, obstacle) * chest - 90)).toBeLessThan(20);
+      const [behind, ahead] = [back, front].map((side) => skateDirection(frame, side, obstacle) * chest);
+      for (const direction of [behind, ahead]) expect(Math.abs(direction - 90)).toBeLessThan(35);
+      expect(Math.abs(ahead - behind)).toBeLessThan(20);
+    }
+  });
+
+  it("i pattini sono inclinati tutti e due all'indietro: quello davanti tocca con il lato interno, quello dietro con l'esterno", () => {
+    expect(contactSide(frames[0], front)).toBeLessThan(-0.01);
+    expect(contactSide(frames[0], back)).toBeGreaterThan(0.01);
+    const { contacts } = loadGrindCatalog().grinds.find((g) => g.id === grind)!;
+    // le ruote vanno avanti e il gambale resta indietro: la caviglia sta dietro il punto in cui il pattino tocca lo spigolo
+    for (const [side, at] of [[front, contacts.front!], [back, contacts.back!]] as const) {
+      const [, height, along] = frames[0].bone(`foot_${side}`);
+      const tilt = (Math.atan2(at - along, height) * 180) / Math.PI;
+      expect(tilt, `foot_${side}`).toBeGreaterThan(25);
+      expect(tilt, `foot_${side}`).toBeLessThan(55);
+    }
+  });
+
+  it("le mani sono più alte che nel Frontside, rispetto alle spalle", () => {
+    const drop = (frame: Frame, side: string) => frame.bone(`upperarm_${side}`)[1] - frame.bone(`hand_${side}`)[1];
+    const [reference] = framesOf(published, clip.replace(grind, "groove") as ClipName);
+    for (const side of [back, front]) expect(drop(frames[0], side), `hand_${side}`).toBeLessThan(drop(reference, side) - 0.05);
+  });
+
+  it("i piedi sono più vicini che nel Frontside, le ginocchia piegate e le gambe inclinate all'indietro come i pattini", () => {
+    for (const frame of frames) {
+      const [behind, ahead, pelvis] = [frame.bone(`foot_${back}`)[2], frame.bone(`foot_${front}`)[2], frame.bone("pelvis")[2]];
+      expect(ahead - behind).toBeGreaterThan(0.35);
+      expect(ahead - behind).toBeLessThan(0.55);
+      const setBack = (behind + ahead) / 2 - pelvis;
+      expect(setBack).toBeGreaterThan(0.05);
+      expect(setBack).toBeLessThan(0.16);
+      for (const side of [back, front]) {
+        const [knee, ankle] = [frame.bone(`calf_${side}`), frame.bone(`foot_${side}`)];
+        expect((Math.atan2(ankle[2] - knee[2], knee[1] - ankle[1]) * 180) / Math.PI, `stinco ${side}`).toBeGreaterThan(10);
+        expect(extension(frame, side), `gamba ${side}`).toBeGreaterThan(0.6);
+        expect(extension(frame, side), `gamba ${side}`).toBeLessThan(0.84);
       }
     }
   });

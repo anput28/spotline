@@ -45,6 +45,15 @@
       "page": 1,
       "level": 3,
       "contacts": { "back": -0.36, "front": 0.36 }
+    },
+    {
+      "id": "royale",
+      "name": "Royale",
+      "family": "groove",
+      "direction": "up",
+      "page": 1,
+      "level": 6,
+      "contacts": { "back": -0.225, "front": 0.225 }
     }
   ]
 }
