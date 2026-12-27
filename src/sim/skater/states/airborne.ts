@@ -2,7 +2,7 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { SphereHit } from "../collisionWorld";
 import { FAKIE_MIN_SPEED, STEEP_NORMAL_Y, WORLD_UP } from "../constants";
 import { applyFriction, sweep } from "../motor";
-import { checkLanding, countHalfTurns, DEG_TO_RAD, LANDING_MIN_SPEED, projectOnPlane, rotateAround, signedAngle, tiltToward } from "../skaterMath";
+import { checkLanding, countHalfTurns, DEG_TO_RAD, LANDING_MIN_SPEED, type LandingCheck, projectOnPlane, rotateAround, signedAngle, tiltToward } from "../skaterMath";
 import type { Skater } from "../Skater";
 import { spinName } from "../../tricks/naming";
 import { tryStartGrind } from "./grinding";
@@ -52,6 +52,11 @@ export const airborne: SkaterStateBehavior = {
   },
 };
 
+/** Margine per gli arrotondamenti della simulazione sui gradi di uno spin. */
+const ANGLE_SLACK = 1;
+/** Entro questo scarto dalla marcia i pattini sono dritti (gradi). */
+const STRAIGHT_YAW = 3;
+
 /** Rotazione libera attorno al proprio asse; la carica la rende più veloce finché si tiene la direzione. */
 function spin(s: Skater, dt: number, side: number): void {
   s.spinLaunch *= Math.exp(-launchFade(s, side) * dt);
@@ -86,7 +91,7 @@ function assistSpin(s: Skater, dt: number, side: number, landing: PredictedLandi
   const aim = travel.length() < LANDING_MIN_SPEED ? -s.airSpin : signedAngle(heading, travel, landing.normal);
   const missing = aim - coming;
   const correction = missing - Math.round(missing / Math.PI) * Math.PI;
-  if (Math.abs(s.spinAssisted + correction) > s.tuning.spin.assistAngle * DEG_TO_RAD) return;
+  if (Math.abs(s.spinAssisted + correction) > (s.tuning.spin.assistAngle + ANGLE_SLACK) * DEG_TO_RAD) return;
   const step = correction * Math.min(1, dt / Math.max(landing.time, dt));
   s.spinAssisted += step;
   turn(s, step);
@@ -154,14 +159,12 @@ function predictLanding(s: Skater): PredictedLanding | null {
 }
 
 /**
- * Mezzi giri dello spin al contatto. Si confronta il verso dei pattini con quello che avrebbero senza la rotazione, e non
- * con lo stacco: sul quarter la marcia si inverte da sola, e quel mezzo giro non l'ha fatto il giocatore.
+ * Mezzi giri completati al contatto. Con i pattini dritti sulla marcia la rotazione è finita, anche se è partita un po' storta
+ * e i gradi non tornano esatti: può mancare quanto l'aiuto. Di traverso, o contro un muro, contano solo i gradi fatti.
  */
-function halfTurnsAt(s: Skater, normal: Vector3): number {
-  const travel = projectOnPlane(s.velocity, normal);
-  if (travel.length() < LANDING_MIN_SPEED) return countHalfTurns(s.airSpin, null);
-  const unspun = rotateAround(s.heading, s.up, -s.airSpin);
-  return countHalfTurns(s.airSpin, Vector3.Dot(unspun, travel) * Vector3.Dot(s.heading, travel) < 0);
+function halfTurnsAt(s: Skater, check: LandingCheck, wall = false): number {
+  const straight = !wall && Math.min(check.yaw, 180 - check.yaw) <= STRAIGHT_YAW;
+  return countHalfTurns(s.airSpin, (ANGLE_SLACK + (straight ? s.tuning.spin.assistAngle : 0)) * DEG_TO_RAD);
 }
 
 function announceSpin(s: Skater, halfTurns: number, landed: boolean): void {
@@ -184,7 +187,7 @@ function land(s: Skater, hit: SphereHit): boolean {
     }
     // Una parete presa di faccia è un ostacolo; il quarter su cui si torna già inclinati è un atterraggio
     const wall = steep && check.tilt > landing.maxTilt;
-    const halfTurns = wall ? countHalfTurns(s.airSpin, null) : halfTurnsAt(s, hit.normal);
+    const halfTurns = halfTurnsAt(s, check, wall);
     if (!wall) {
       s.velocity = projectOnPlane(s.velocity, hit.normal); // si scivola lungo la superficie
       if (s.speed > FAKIE_MIN_SPEED) s.fakie = check.yaw > 90;
@@ -194,7 +197,7 @@ function land(s: Skater, hit: SphereHit): boolean {
     return true;
   }
 
-  const halfTurns = halfTurnsAt(s, hit.normal);
+  const halfTurns = halfTurnsAt(s, check);
   s.velocity = projectOnPlane(s.velocity, hit.normal);
   s.groundNormal = hit.normal.clone();
   s.up = hit.normal.clone();

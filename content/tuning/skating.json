@@ -30,7 +30,7 @@
     "launchSpeed": 90,
     "chargeTurn": 0.2,
     "launchFade": 0.15,
-    "assistAngle": 30,
+    "assistAngle": 20,
     "assistTime": 0.2
   },
   "landing": {

@@ -53,10 +53,10 @@ Una direzione senza trick (D e diagonali) dà quello neutro.
 
 ### Spin
 
-- La rotazione è **libera**. Vicino all'atterraggio il gioco completa gli ultimi gradi verso il mezzo giro più vicino, al massimo circa 30.
+- La rotazione è **libera**. Vicino all'atterraggio il gioco completa gli ultimi gradi verso il mezzo giro più vicino, al massimo 20 (Angelo, 2026-12-27; prima erano circa 30): chi arriva a 160 gradi viene portato a 180, chi arriva a 340 a 360.
 - **Carica:** sinistra o destra, tenute mentre si carica il salto, torcono il busto e curvano molto meno del solito; allo stacco la rotazione parte più veloce. La velocità in più cresce con il quadrato della carica, così il 540 chiede una carica quasi piena; lasciando la direzione si spegne in un attimo.
 - **Obiettivo in piano:** 360 comodo, 540 possibile solo con carica piena e buon tempismo. Prima era impossibile: il salto più alto dura circa 0,86 s, cioè circa 460 gradi. Con la carica piena sono circa 540, solo ruotando dallo stacco fino a terra.
-- **Conteggio** (ticket #14): il verso dei pattini al contatto si confronta con quello che avrebbero senza la rotazione. Sul quarter la marcia si inverte da sola: chi ricade in fakie senza ruotare non ha fatto un 180. Sotto i 90 gradi non si conta mai uno spin; contro un muro contano solo i gradi fatti.
+- **Conteggio** (Angelo, 2026-12-27): uno spin vale l'ultimo mezzo giro completato. Una rotazione di 150 gradi non è un 180, anche se si atterra in fakie, e una di 330 è ancora un 180. Contano i gradi fatti in volo: il mezzo giro che la marcia fa da sola su un quarter non è uno spin.
 
 ### Lato dell'ostacolo
 

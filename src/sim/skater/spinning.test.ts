@@ -25,10 +25,10 @@ function untilLanding(skater: Skater, x = 0): void {
 }
 
 /** In volo a 5 m/s verso +z, appena staccato in avanti o in fakie, con i pattini poi girati di `degrees`. */
-function flying(degrees: number, fakie = false, speed = 5) {
+function flying(degrees: number, fakie = false, speed = 5, assist = 0) {
   const s = setup();
   const { skater } = s;
-  s.tuning.spin.assistAngle = 0;
+  s.tuning.spin.assistAngle = assist;
   skater.heading = new Vector3(0, 0, fakie ? -1 : 1);
   skater.fakie = fakie;
   skater.velocity = new Vector3(0, 0, speed);
@@ -69,18 +69,37 @@ describe("nome dello spin (ADR 0016)", () => {
   it("se si cade il nome arriva lo stesso, segnato come non riuscito", () => {
     const { tricks, falls } = flying(300, false, 7);
     expect(falls).toHaveLength(1);
-    expect(tricks).toMatchObject([{ trick: "360", landed: false }]);
+    expect(tricks).toMatchObject([{ trick: "180", landed: false }]);
   });
 
-  it("molto di traverso decide il verso dei pattini al contatto", () => {
-    // piano, così non cade: a 80 gradi atterra ancora in avanti, a 100 in fakie
-    expect(flying(80, false, 3.2)).toMatchObject({ skater: { fakie: false }, tricks: [] });
-    expect(flying(100, false, 3.2)).toMatchObject({ skater: { fakie: true }, tricks: [{ trick: "180" }] });
-    expect(flying(260, false, 3.2)).toMatchObject({ skater: { fakie: true }, tricks: [{ trick: "180" }] });
-    expect(flying(280, false, 3.2)).toMatchObject({ skater: { fakie: false }, tricks: [{ trick: "360" }] });
+  it.each([100, 130, 155, -155])("una rotazione non completata non conta: a %i gradi non c'è nessun 180", (degrees) => {
+    // piano, così non cade: atterra di traverso, più vicino al fakie che all'avanti
+    expect(flying(degrees, false, 3.2)).toMatchObject({ skater: { fakie: true }, tricks: [], landings: [{ halfTurns: 0 }] });
   });
 
-  it.each([{ degrees: 180, trick: "180" }, { degrees: 210, trick: "180" }, { degrees: 340, trick: "360" }])("contro un muro di faccia contano solo i gradi fatti ($degrees)", ({ degrees, trick }) => {
+  it.each([{ degrees: 230, trick: "180" }, { degrees: 330, trick: "180" }, { degrees: 400, trick: "360" }, { degrees: 510, trick: "360" }])("vale l'ultimo mezzo giro completato: a $degrees gradi è $trick", ({ degrees, trick }) => {
+    expect(flying(degrees, false, 3.2).tricks).toMatchObject([{ trick }]);
+  });
+
+  it.each([
+    { degrees: 160, trick: "180" },
+    { degrees: -165, trick: "180" },
+    { degrees: 200, trick: "180" },
+    { degrees: 340, trick: "360" },
+    { degrees: 520, trick: "540" },
+  ])("con l'aiuto $degrees gradi diventano $trick, con i pattini dritti", ({ degrees, trick }) => {
+    const { skater, tricks } = flying(degrees, false, 5, createDefaultTuning().spin.assistAngle);
+    expect(tricks).toMatchObject([{ trick, landed: true }]);
+    expect(Math.abs(skater.heading.x)).toBeLessThan(0.05);
+  });
+
+  it.each([{ degrees: 150, trick: null }, { degrees: 330, trick: "180" }])("a $degrees gradi mancano più di 20 gradi: l'aiuto non c'è e il giro non conta", ({ degrees, trick }) => {
+    const { skater, tricks } = flying(degrees, false, 3.2, createDefaultTuning().spin.assistAngle);
+    expect(tricks[0]?.trick ?? null).toBe(trick);
+    expect(Math.abs(skater.heading.x)).toBeGreaterThan(0.45);
+  });
+
+  it.each([{ degrees: 180, trick: "180" }, { degrees: 210, trick: "180" }, { degrees: 370, trick: "360" }])("contro un muro di faccia contano solo i gradi fatti ($degrees)", ({ degrees, trick }) => {
     const { skater, tuning, tricks, falls } = setup(undefined, new TestWorld(4));
     tuning.air.spinSpeed = degrees * 2;
     skater.velocity = new Vector3(0, 0, 6);
@@ -114,7 +133,7 @@ describe("nome dello spin (ADR 0016)", () => {
     skater.step(DT, frame());
     run(skater, 0.1, frame({ x: 1 })); // 54 gradi prima del salto
     skater.step(DT, frame({ x: 1 }, { jump: "released" }));
-    run(skater, 0.15, frame({ x: 1 })); // in tutto circa 140
+    run(skater, 0.25, frame({ x: 1 })); // in tutto circa 190
     untilLanding(skater);
     expect(tricks).toMatchObject([{ trick: "180", landed: true }]);
   });
@@ -142,6 +161,10 @@ describe("nome dello spin (ADR 0016)", () => {
 
     it("salendo in diagonale, pochi gradi non diventano un 180", () => {
       for (const degrees of [9, 45]) expect(quarter(degrees, Math.PI / 4, 3).tricks).toEqual([]);
+    });
+
+    it("salendo in diagonale, un 180 completo conta anche se i pattini non sono dritti", () => {
+      expect(quarter(185, 0.35).tricks).toMatchObject([{ trick: "180" }]);
     });
 
     it("con un 180 scende in avanti e legge 180", () => {
@@ -256,13 +279,13 @@ describe("aiuto allo spin (ADR 0016)", () => {
     return Math.min(off, 180 - off);
   }
 
-  it.each([155, 205, 335, 385])("a %i gradi completa fino al mezzo giro più vicino", (degrees) => {
-    expect(landingError(degrees * 2, 0)).toBeCloseTo(25, 0);
-    expect(landingError(degrees * 2, 30)).toBeLessThan(3);
+  it.each([165, 195, 345, 375])("a %i gradi completa fino al mezzo giro più vicino", (degrees) => {
+    expect(landingError(degrees * 2, 0)).toBeCloseTo(15, 0);
+    expect(landingError(degrees * 2, 20)).toBeLessThan(3);
   });
 
-  it.each([140, 220, 320])("a %i gradi, oltre il limite, non interviene", (degrees) => {
-    expect(landingError(degrees * 2, 30)).toBeCloseTo(40, 0);
+  it.each([155, 205, 335])("a %i gradi, oltre il limite, non interviene", (degrees) => {
+    expect(landingError(degrees * 2, 20)).toBeCloseTo(25, 0);
   });
 
   it("agisce solo vicino all'atterraggio", () => {
@@ -293,10 +316,10 @@ describe("aiuto e salto subito dopo il bordo", () => {
     const { skater } = setup();
     skater.velocity = new Vector3(0, 0, 5);
     skater.position = new Vector3(0, 0.45, 0);
-    skater.heading = new Vector3(Math.sin(0.4), 0, Math.cos(0.4));
+    skater.heading = new Vector3(Math.sin(0.3), 0, Math.cos(0.3));
     skater.state = "airborne";
     skater.coyoteTimer = 0.12;
-    skater.spinAssisted = -0.4;
+    skater.spinAssisted = -0.3;
     skater.jumpCharge = 0.5;
     skater.step(DT, frame({}, { jump: "released" }));
     untilLanding(skater);

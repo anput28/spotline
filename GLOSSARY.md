@@ -48,7 +48,7 @@ Una rotazione fatta in volo dal giocatore, contata in mezzi giri: 180, 360, 540.
 _Avoid_: giro, avvitamento
 
 **Mezzo giro**:
-L'unità con cui si conta uno spin. Il mezzo giro che la marcia fa da sola ricadendo su un quarter non conta.
+L'unità con cui si conta uno spin: vale solo se completato, anche con l'aiuto. Il mezzo giro che la marcia fa da sola ricadendo su un quarter non conta.
 
 **Carica dello spin**:
 La torsione del busto preparata tenendo sinistra o destra mentre si carica il salto: allo stacco fa ruotare più veloce.

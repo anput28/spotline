@@ -104,16 +104,12 @@ export function moveToward(value: number, target: number, step: number): number 
 }
 
 /**
- * Mezzi giri fatti in volo, con il segno della rotazione. Comanda il verso dei pattini al contatto: se il conteggio
- * non è coerente, vale il numero coerente più vicino (ADR 0016). Chi ha ruotato meno di 90 gradi però non ha fatto uno
- * spin, comunque arrivi.
+ * Mezzi giri completati in volo, con il segno della rotazione (ADR 0016): una rotazione più corta non vale il mezzo giro dopo.
  * @param spin rotazione in volo (radianti)
- * @param reversed se per la rotazione il verso dei pattini si è scambiato; null se non si sa, perché lo skater è quasi fermo o ha urtato un muro
+ * @param tolerance quanto può mancare perché il mezzo giro conti lo stesso (radianti)
  */
-export function countHalfTurns(spin: number, reversed: boolean | null): number {
-  const turns = Math.abs(spin) / Math.PI;
-  if (turns < 0.5) return 0;
-  const count = reversed === null ? Math.round(turns) : reversed ? 2 * Math.floor(turns / 2) + 1 : 2 * Math.round(turns / 2);
+export function countHalfTurns(spin: number, tolerance: number): number {
+  const count = Math.floor((Math.abs(spin) + tolerance) / Math.PI);
   return count === 0 ? 0 : Math.sign(spin) * count;
 }
 
