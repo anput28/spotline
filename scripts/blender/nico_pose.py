@@ -12,6 +12,8 @@ import math
 import bpy
 from mathutils import Euler, Quaternion, Vector
 
+import presa
+
 V = Vector
 FPS = 30
 
@@ -104,11 +106,13 @@ def planted(arm, side, rot, contact, target):
     return {f"foot_ik.{side}": {"loc": tuple(REF_ANKLE[side] + (ankle - rest) / SCALE["leg"]), "rot": rot}}
 
 
-def apply_pose(arm, pose, frame):
-    """Mette lo scheletro nella posa e inserisce le chiavi di tutte le ossa al frame."""
+def bone_rotations(arm, pose):
+    """{osso: (rotazione attorno agli assi del personaggio, spostamento)} di una posa."""
     k = SCALE["leg"]
     wanted = {}
     for name, val in pose.items():
+        if name == "fingers":
+            continue
         loc, rot = None, (0, 0, 0)
         if isinstance(val, dict):
             loc = val.get("loc")
@@ -122,6 +126,9 @@ def apply_pose(arm, pose, frame):
                 upper = arm.data.bones["upperarm_" + bone[-1]]
                 hinge = V((0, -1, 0)).cross((upper.tail_local - upper.head_local).normalized()).normalized()
                 q = to_quat(0, rot[1], rot[2]) @ Quaternion(hinge, math.radians(rot[0]))
+                if len(rot) > 3:  # l'avambraccio gira su sé stesso, per portare il palmo dove serve
+                    lower = arm.data.bones[bone]
+                    q = q @ Quaternion((lower.tail_local - lower.head_local).normalized(), math.radians(rot[3]))
             else:
                 q = to_quat(*(r * share for r in rot))
             lv = None
@@ -134,6 +141,13 @@ def apply_pose(arm, pose, frame):
                 else:
                     lv = V(loc) * k
             wanted[bone] = (q, lv)
+    return wanted
+
+
+def apply_pose(arm, pose, frame):
+    """Mette lo scheletro nella posa e inserisce le chiavi di tutte le ossa al frame. `fingers`: la mano ("L" o "R") chiusa in una presa."""
+    wanted = bone_rotations(arm, pose)
+    holding = pose.get("fingers", " ").lower()
     for pb in arm.pose.bones:
         rest = arm.data.bones[pb.name].matrix_local.to_3x3()
         rest_q = rest.to_quaternion()
@@ -141,7 +155,8 @@ def apply_pose(arm, pose, frame):
         name = pb.name
         if q is None and any(name.startswith(f) for f in ("index", "middle", "ring", "pinky", "thumb")):
             seg = name.split("_")[1]
-            ang = (THUMB_CURL if name.startswith("thumb") else FINGER_CURL).get(seg, 0)
+            curl = presa.FINGERS if name[-1] == holding else FINGER_CURL
+            ang = (THUMB_CURL if name.startswith("thumb") else curl).get(seg, 0)
             pb.rotation_quaternion = Euler((math.radians(ang), 0, 0)).to_quaternion()
             pb.location = V((0, 0, 0))
         else:
@@ -159,7 +174,7 @@ SPINE_TWIST = {"spine": 0.3, "chest": 0.7}  # come la torsione si distribuisce l
 def shoulder_angle(arm, pose):
     """Angolo tra la linea delle spalle e quella dei fianchi visto dall'alto, con la schiena in questa posa (gradi)."""
     turns = {bone: to_quat(*(r * share for r in _split(val)[0])) for name, val in pose.items()
-             if not name.startswith(("foot_ik", "knee", "forearm")) for bone, share in BONE_MAP[name]}
+             if not name.startswith(("foot_ik", "knee", "forearm", "fingers")) for bone, share in BONE_MAP[name]}
 
     def head(bone):
         point = bone.head_local.copy()
@@ -180,10 +195,16 @@ def turn_shoulders(arm, pose, angle):
     """La stessa posa con la schiena torta finché le spalle fanno `angle` gradi con i fianchi."""
     out = dict(pose)
     for _ in range(12):
-        missing = angle - shoulder_angle(arm, out)
-        for name, share in SPINE_TWIST.items():
-            x, y, z = _split(out.get(name, (0, 0, 0)))[0]
-            out[name] = (x, y, z + missing * share)
+        out = twist_back(out, angle - shoulder_angle(arm, out))
+    return out
+
+
+def twist_back(pose, degrees):
+    """La stessa posa con la schiena torta di altri `degrees` gradi (a sinistra)."""
+    out = dict(pose)
+    for name, share in SPINE_TWIST.items():
+        x, y, z = _split(out.get(name, (0, 0, 0)))[0]
+        out[name] = (x, y, z + degrees * share)
     return out
 
 
@@ -191,6 +212,7 @@ FAKIE_GAZE = (122.0, 12.0)  # in fakie, nel salto: sguardo girato a sinistra e i
 GRIND_GAZE = (0.0, -12.0)  # nei grind: avanti lungo lo spigolo, un po' in basso
 GRIND_FAKIE_GAZE = (122.0, -12.0)  # nei grind in fakie: dove va, oltre la spalla dalla parte dell'ostacolo (qui a sinistra)
 GROOVE_GAZE = (90.0, -12.0)  # nei groove il corpo è di traverso e si scivola verso la sua sinistra: si guarda lì, un po' in basso
+GRAB_GAZE = (0.0, -16.0)  # nei grab: avanti, verso l'atterraggio
 SPIN_GAZE = (0.0, -8.0)  # caricando uno spin e atterrando in avanti: dove va
 NECK_SHARE = 0.45  # quanta parte della rotazione fa il collo; il resto la testa
 
@@ -331,12 +353,13 @@ def follow_through(keys, period, step=2):
     return dense
 
 
-def make_action(arm, name, keys, period=0, flow=False, shoulders=None, gaze=None):
+def make_action(arm, name, keys, period=0, flow=False, shoulders=None, gaze=None, grab=None):
     """keys: lista di (frame, posa). Con period > 0 è un ciclo: al frame period torna la prima posa.
 
     flow: il movimento attraversa le pose chiave senza fermarsi (flowing); è il modo delle animazioni rifinite.
     shoulders: angolo delle spalle rispetto ai fianchi, tenuto per tutta l'animazione (turn_shoulders).
     gaze: dove guarda, tenuto per tutta l'animazione (aim_head).
+    grab: il pattino che la mano destra tiene, il punto e la direzione della presa (argomenti di presa.grip).
     """
     loop = period > 0
     act = bpy.data.actions.new(name)
@@ -349,6 +372,20 @@ def make_action(arm, name, keys, period=0, flow=False, shoulders=None, gaze=None
         keys = [(f, turn_shoulders(arm, pose, shoulders)) for f, pose in keys]
     if gaze is not None:
         keys = [(f, aim_head(arm, pose, gaze)) for f, pose in keys]
+    if grab is not None:
+        held, worst, guess = [], 0.0, None
+        # in un ciclo la fine si risolve anche prima dell'inizio: così la prima posa prosegue dall'ultima
+        run_up = keys[-len(keys) // 4:] if loop else []
+        for i, (f, pose) in enumerate([*run_up, *keys]):
+            for _ in range(4 if shoulders is not None else 1):
+                out, miss, guess = presa.grip(arm, pose, bone_rotations=bone_rotations, guess=guess, **grab)
+                if shoulders is not None:  # allungandosi la spalla sposta la linea delle spalle: la schiena compensa
+                    pose = aim_head(arm, twist_back(pose, shoulders - shoulder_angle(arm, out)), gaze)
+            if i >= len(run_up):
+                held.append((f, out))
+                worst = max(worst, miss)
+        keys = held
+        print(f"[nico] presa {name}: scarto massimo {worst * 1000:.0f} mm")
     if loop:
         keys = list(keys) + [(period, keys[0][1])]
     for frame, pose in keys:
@@ -374,6 +411,7 @@ def make_action(arm, name, keys, period=0, flow=False, shoulders=None, gaze=None
 
 
 GRIND_VARIANTS = ("", "_mirror", "_fakie", "_mirror_fakie")  # le pose di ogni grind, dopo il suo id
+GRAB_VARIANTS = ("", "_fakie")  # quelle di ogni grab
 
 
 GRIND_PERIOD = 80  # durata del ciclo (fotogrammi)
@@ -409,6 +447,21 @@ def make_groove(arm, name, front, back):
         keys = [(f, pose(math.sin(a), math.sin(a - 0.8))) for f, a in phases]
         make_action(arm, name + stance, keys, GRIND_PERIOD, flow=True, gaze=(turn, up))
         make_action(arm, name + "_mirror" + stance, [(f, mirror_pose(p)) for f, p in keys], GRIND_PERIOD, flow=True, gaze=(-turn, up))
+
+
+GRAB_PERIOD = 40  # durata del ciclo (fotogrammi)
+
+
+def make_grab(arm, name, pose, grab, fakie=lambda pose: pose):
+    """Le due pose di un grab (grabClip in src/view/characterAnimation.ts). `pose(b)`: b è il corpo che si muove appena, da -1 a 1.
+
+    `grab`: il pattino, il punto e la direzione della presa. `fakie(pose)`: la stessa posa adattata al busto girato oltre la spalla sinistra.
+    Lo specchio non serve: la mano è sempre la destra, da qualunque parte si ruoti.
+    """
+    phases = [(f, math.sin(2 * math.pi * f / GRAB_PERIOD)) for f in range(0, GRAB_PERIOD, 5)]
+    make_action(arm, name, [(f, pose(b)) for f, b in phases], GRAB_PERIOD, flow=True, gaze=GRAB_GAZE, grab=grab)
+    make_action(arm, f"{name}_fakie", [(f, fakie(pose(b))) for f, b in phases], GRAB_PERIOD, flow=True, shoulders=FAKIE_SHOULDERS,
+                gaze=FAKIE_GAZE, grab=grab)
 
 
 def build_animations(arm):
@@ -800,6 +853,26 @@ def build_animations(arm):
             "spine": (18 + b, -1.5 * b, 5), "chest": (10, -1.5 * b, 9), "neck": (-6, 0, 0), "head": (-10, 0, 0),
         }, royale_arms(late), torque_legs(18, 8, (0.12, 0.36, 14), late))
     make_groove(arm, "torque", torque_pose, backside_torque_pose)
+
+    # I grab (Angelo, 2026-12-28): la mano destra prende un pattino.
+    def grab_body(b, hips, spine, chest):
+        return {"hips": {"loc": (hips[0], hips[1], hips[2] + 0.006 * b), "rot": hips[3:]},
+                "spine": (spine[0] + 1.5 * b, *spine[1:]), "chest": chest, "shoulder.L": (0, -6, 0), "shoulder.R": (0, 0, 0)}
+
+    def free_arm(b, x, y, z, elbow):
+        """Il braccio sinistro, libero, fa equilibrio."""
+        return {"upper_arm.L": (x + 3 * b, y - 4 * b, z), "forearm.L": (elbow, 0, 0), "hand.L": (0, 0, 10)}
+
+    # mute: cosce a circa 90 gradi dal busto, gambe unite e inclinate insieme, con il pattino destro appena oltre la spalla e le punte ben in
+    # basso. Il braccio scende fuori dalla gamba destra, passa davanti allo stinco e la mano arriva sui lacci del pattino sinistro
+    def mute_pose(b):
+        return merge(grab_body(b, (0, 0, -0.10, 21, -5, 14), (5, -8, -16), (3, -8, -14)), free_arm(b, 4, -56, -8, -24),
+                     {"shoulder.R": (0, 8, 0), "upper_arm.R": (0, -40, 0), "forearm.R": (-50, 0, 0), "hand.R": (0, 0, 0),
+                      "knee.L": (0, 0, 0), "knee.R": (0, 0, 21)},
+                     feet(-0.10, -0.09, -0.24, -0.06, lz=0.655, rz=0.665, lrot=(58, 12, 0), rrot=(58, 12, 0)))
+    make_grab(arm, "mute", mute_pose, {"skate": "L", "point": (0, -0.095, 0.212), "fingers": (1, 0, -0.2), "palm_to": (0, -0.1, -1)},
+              lambda pose: add(pose, {"hips": {"rot": (-3, -2, 2)}, "spine": (-2, -2, 16), "chest": (-2, -2, 14), "upper_arm.L": (0, 44, 0),
+                                  "knee.L": (0, 0, -2), "knee.R": (0, 0, 1)}))
 
     # bail: in avanti sulle ginocchia, mani a terra (resta nella posa finale)
     b0 = merge(base, {"hips": {"loc": (0, 0, -0.12)}, "spine": (20, 0, 0)})

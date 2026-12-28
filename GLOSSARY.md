@@ -53,6 +53,10 @@ L'unità con cui si conta uno spin: vale solo se completato, anche con l'aiuto. 
 **Carica dello spin**:
 La torsione del busto preparata tenendo sinistra o destra mentre si carica il salto: allo stacco fa ruotare più veloce.
 
+**Grab**:
+Una presa del pattino con la mano, fatta in volo e tenuta finché si vuole: va lasciata prima di toccare terra. Lo stesso trick si chiama così anche quando si combina con uno spin.
+_Avoid_: afferrata
+
 **Fakie**:
 Il modo di arrivare a un trick: all'indietro, al momento dello stacco. Non dice come si grinda.
 

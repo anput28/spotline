@@ -42,6 +42,9 @@ CLIPS = {"idle", "turn_left", "turn_right", "crossover_left", "crossover_right",
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../content/tricks/grinds.json"), encoding="utf-8") as catalog:
     CLIPS |= {grind["id"] + variant for grind in json.load(catalog)["grinds"] for variant in nico_pose.GRIND_VARIANTS}
 
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../content/tricks/grabs.json"), encoding="utf-8") as catalog:
+    CLIPS |= {grab["id"] + variant for grab in json.load(catalog)["grabs"] for variant in nico_pose.GRAB_VARIANTS}
+
 # le cadute, appoggiate a terra misurando il corpo: fotogramma in cui lo toccano (rest_on_ground)
 FALLS = {"bail_knees": 0, "bail_back": 0, "bail_grind": 9, "bail_grind_mirror": 9}
 

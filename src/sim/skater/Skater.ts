@@ -7,9 +7,11 @@ import { createDefaultSurfaces, type Surfaces } from "../grind/surfaces";
 import { NO_RAILS, type RailNetwork } from "../grind/rails";
 import { seededRandom } from "../grind/random";
 import { directionOf, type Direction, type GrindCatalog, type GrindFamily, loadGrindCatalog } from "../tricks/catalog";
+import { type GrabCatalog, loadGrabCatalog } from "../tricks/grabs";
 import type { CollisionWorld } from "./collisionWorld";
 import { KILL_Y, WORLD_UP } from "./constants";
 import type { Fall, SkaterEvents } from "./events";
+import { type GrabHold, type LateGrab, readGrabRequest, settleLateGrab } from "./grabbing";
 import { chargedJumpHeight, DEG_TO_RAD, jumpSpeedForHeight, moveToward } from "./skaterMath";
 import { airborne } from "./states/airborne";
 import { bailing } from "./states/bailing";
@@ -28,10 +30,11 @@ export interface SkaterSpawn {
   forward: Vector3;
 }
 
-/** Dove e come si può fare grind (ADR 0007). Tutto facoltativo: senza, lo skater non trova curve. */
-export interface SkaterGrindSetup {
+/** Con che cosa si fanno i trick: curve e cataloghi (ADR 0007 e 0016). Tutto facoltativo: senza curve non si fa grind. */
+export interface SkaterTrickSetup {
   rails?: RailNetwork;
   catalog?: GrindCatalog;
+  grabs?: GrabCatalog;
   surfaces?: Surfaces;
   /** Generatore casuale per l'equilibrio: con seme nei test, per ripetibilità. */
   random?: () => number;
@@ -115,6 +118,16 @@ export class Skater implements GameModule {
   sinceLanding = Number.POSITIVE_INFINITY;
   /** Interno: grind chiesto dal giocatore e non ancora eseguito. */
   grindRequest: GrindRequest | null = null;
+  /** Interno: tempo dallo stacco di questo volo (s). */
+  airTime = 0;
+  /** Interno: grab chiesto, finché il tasto è premuto: la direzione. */
+  grabRequest: Direction | null = null;
+  /** La presa di questo momento, dal via della mano al rilascio (solo in aria). */
+  grab: GrabHold | null = null;
+  /** Interno: nome dell'ultima presa arrivata al pattino in questo volo. */
+  lastGrab: string | null = null;
+  /** Interno: è atterrato senza aver ancora lasciato la presa. */
+  lateGrab: LateGrab | null = null;
   /** Grind in corso (valido nello stato grinding). */
   grind: GrindContact | null = null;
   /** L'ostacolo che guarda mentre ruota in volo, null se ruota alla cieca o non sta arrivando su nessuno. */
@@ -124,6 +137,7 @@ export class Skater implements GameModule {
 
   readonly rails: RailNetwork;
   readonly catalog: GrindCatalog;
+  readonly grabs: GrabCatalog;
   readonly surfaces: Surfaces;
   readonly random: () => number;
 
@@ -136,12 +150,13 @@ export class Skater implements GameModule {
     readonly tuning: SkatingTuning,
     spawn: SkaterSpawn,
     readonly events: EventSink<SkaterEvents> = NO_EVENTS,
-    grindSetup: SkaterGrindSetup = {},
+    trickSetup: SkaterTrickSetup = {},
   ) {
-    this.rails = grindSetup.rails ?? NO_RAILS;
-    this.catalog = grindSetup.catalog ?? loadGrindCatalog();
-    this.surfaces = grindSetup.surfaces ?? createDefaultSurfaces();
-    this.random = grindSetup.random ?? seededRandom(1);
+    this.rails = trickSetup.rails ?? NO_RAILS;
+    this.catalog = trickSetup.catalog ?? loadGrindCatalog();
+    this.grabs = trickSetup.grabs ?? loadGrabCatalog();
+    this.surfaces = trickSetup.surfaces ?? createDefaultSurfaces();
+    this.random = trickSetup.random ?? seededRandom(1);
     this.position = spawn.position.add(WORLD_UP.scale(tuning.collision.wheelRadius));
     this.heading = spawn.forward.clone().normalize();
     this.safePosition = this.position.clone();
@@ -192,7 +207,9 @@ export class Skater implements GameModule {
   step(dt: number, input: InputFrame): void {
     this.drive = NO_DRIVE;
     this.turning = 0;
+    readGrabRequest(this, input);
     this.readGrindRequest(input);
+    settleLateGrab(this, dt);
     this.current.step(this, dt, input);
     if (this.position.y < KILL_Y) this.respawn();
   }
@@ -206,7 +223,10 @@ export class Skater implements GameModule {
     if (this.state === "grinding") return;
     const { buttons } = input;
     const family: GrindFamily | null = buttons.soul.pressed ? "soul" : buttons.groove.pressed ? "groove" : null;
-    if (family) this.grindRequest = { family, direction: "neutral", page: buttons.page2.down ? 2 : 1 };
+    if (family) {
+      this.grindRequest = { family, direction: "neutral", page: buttons.page2.down ? 2 : 1 };
+      this.grabRequest = null; // chiedere un grind lascia la presa
+    }
     const request = this.grindRequest;
     if (!request || !buttons[request.family].down) return;
     const direction = directionOf(input.trick);
@@ -224,12 +244,15 @@ export class Skater implements GameModule {
     if (name === "airborne" && from !== "airborne") {
       this.takeoffFakie = this.fakie;
       this.airSpin = 0;
+      this.lastGrab = null;
+      this.airTime = 0;
       this.spinAssisted = 0;
       this.spinLaunch = 0;
     }
     if (name !== "airborne") {
       this.spinRate = 0;
       this.watched = null;
+      this.grab = null;
     }
     if (name === "grinding" || name === "bailing") this.spinCharge = 0;
     next.enter?.(this);
@@ -263,6 +286,7 @@ export class Skater implements GameModule {
     this.spinLaunch = this.spinCharge * Math.abs(this.spinCharge) * this.tuning.spin.launchSpeed * DEG_TO_RAD;
     this.spinCharge = 0;
     this.spinAssisted = 0;
+    this.airTime = 0;
     // Stacco dalla superficie per non ritoccarla nello stesso passo
     this.position.addInPlace(normal.scale(0.01));
     this.events.emit("skater:jump", { height });
@@ -292,6 +316,8 @@ export class Skater implements GameModule {
     this.bufferTimer = 0;
     this.grind = null;
     this.grindRequest = null;
+    this.grabRequest = null;
+    this.lateGrab = null;
     this.setState("rolling");
     this.events.emit("skater:respawn", {});
   }

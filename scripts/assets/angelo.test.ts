@@ -2,7 +2,8 @@ import { statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadGrindCatalog } from "../../src/sim/tricks/catalog.ts";
-import { ANIMATION_TUNING, CLIPS, type ClipName, GRIND_CLIPS, grindClip } from "../../src/view/characterAnimation.ts";
+import { loadGrabCatalog } from "../../src/sim/tricks/grabs.ts";
+import { ANIMATION_TUNING, CLIPS, type ClipName, grabClip, GRIND_CLIPS, grindClip } from "../../src/view/characterAnimation.ts";
 import { COPING_REST } from "../../src/view/grindStance.ts";
 import { type Frame, framesOf, gazeAngles, shoulderTwist } from "./clipSampler.ts";
 import { createIO } from "./io.ts";
@@ -266,6 +267,93 @@ describe("Angelo pubblicato, spin", () => {
     for (const bone of ["head", "pelvis", "hand_l", "hand_r", "foot_l", "foot_r"]) {
       expect(distance(frames[0].bone(bone), frames[last].bone(bone))).toBeLessThan(0.001);
       expect(distance(step(frames[last - 1], frames[last], bone), step(frames[0], frames[1], bone)), bone).toBeLessThan(0.012);
+    }
+  });
+});
+
+/** Il pattino che prende la mano destra (Angelo, 2026-12-28): un grab nuovo va aggiunto qui. */
+const GRABBED: Record<string, "l" | "r"> = { mute: "l" };
+
+describe.each(loadGrabCatalog().grabs.flatMap(({ id }) => [false, true].map((fakie) => ({ grab: id, clip: grabClip(id, fakie), fakie }))))("Angelo pubblicato, $clip", ({ grab, clip, fakie }) => {
+  const frames = framesOf(published, clip);
+  const held = GRABBED[grab];
+
+  it("la mano destra tiene il pattino giusto, per tutta la presa", () => {
+    expect(held).toBeDefined();
+    for (let i = 0; i < frames.length; i += 5) {
+      const knuckle = frames[i].bone("middle_01_r");
+      const gap = (side: "l" | "r") => frames[i].skateSurface(side).reduce((low, p) => Math.min(low, distance(p, knuckle)), Number.POSITIVE_INFINITY);
+      // il palmo è spesso circa 2,4 cm
+      expect(gap(held), `fotogramma ${i}`).toBeGreaterThan(0.01);
+      expect(gap(held), `fotogramma ${i}`).toBeLessThan(0.04);
+      expect(gap(held === "l" ? "r" : "l"), `fotogramma ${i}`).toBeGreaterThan(0.06);
+    }
+  });
+
+  it("i pattini non si toccano", () => {
+    expect(skateGap(frames)).toBeGreaterThan(0.015);
+  });
+
+  it.skipIf(fakie)("guarda avanti", () => {
+    for (const frame of frames) expect(Math.abs(gazeAngles(frame).turn)).toBeLessThan(5);
+  });
+
+  it("si ripete senza scatti", () => {
+    const last = frames.length - 1;
+    for (const bone of ["head", "pelvis", "hand_l", "hand_r", "foot_l", "foot_r"]) {
+      expect(distance(frames[0].bone(bone), frames[last].bone(bone)), bone).toBeLessThan(0.001);
+      expect(distance(step(frames[last - 1], frames[last], bone), step(frames[0], frames[1], bone)), bone).toBeLessThan(0.012);
+    }
+  });
+});
+
+describe.each(["mute", "mute_fakie"])("Angelo pubblicato, %s come lo vuole Angelo (2026-12-28)", (clip) => {
+  const frames = framesOf(published, clip);
+  const degrees = (a: number[], b: number[]) => Math.acos(a.reduce((sum, v, i) => sum + v * b[i], 0) / (Math.hypot(...a) * Math.hypot(...b))) * 180 / Math.PI;
+  const from = (a: ArrayLike<number>, b: ArrayLike<number>) => [0, 1, 2].map((i) => b[i] - a[i]);
+
+  it("le cosce stanno a circa 90 gradi dal busto", () => {
+    for (const frame of frames) for (const s of ["l", "r"]) {
+      const angle = degrees(from(frame.bone("pelvis"), frame.bone("neck_01")), from(frame.bone(`thigh_${s}`), frame.bone(`calf_${s}`)));
+      expect(angle, s).toBeGreaterThan(72);
+      expect(angle, s).toBeLessThan(100);
+    }
+  });
+
+  it("i pattini hanno la punta ben in basso", () => {
+    const rest = framesOf(published, "idle")[0]; // fermo, con le ruote a terra
+    for (const s of ["l", "r"] as const) {
+      const wheels = rest.skateSurface(s).map((p, i) => ({ p, i })).filter(({ p }) => p[1] < 0.004).sort((a, b) => a.p[2] - b.p[2]);
+      for (const frame of frames) {
+        const [heel, toe] = frame.skateSurface(s, [wheels[0].i, wheels[wheels.length - 1].i]);
+        expect(Math.asin((heel[1] - toe[1]) / distance(heel, toe)) * 180 / Math.PI, s).toBeGreaterThan(50);
+      }
+    }
+  });
+
+  it("le gambe sono quasi allineate, e il busto pende poco di lato", () => {
+    for (const frame of frames) {
+      for (const bone of ["calf", "foot"]) for (const axis of [1, 2]) expect(Math.abs(frame.bone(`${bone}_l`)[axis] - frame.bone(`${bone}_r`)[axis]), bone).toBeLessThan(0.07);
+      const [x, y] = from(frame.bone("pelvis"), frame.bone("neck_01"));
+      expect(Math.abs(Math.atan2(x, y)) * 180 / Math.PI).toBeLessThan(32);
+    }
+  });
+
+  it("le gambe sono unite, e il pattino destro sta poco oltre la spalla", () => {
+    for (const frame of frames) {
+      expect(distance(frame.bone("calf_l"), frame.bone("calf_r"))).toBeLessThan(0.26);
+      expect(distance(frame.bone("foot_l"), frame.bone("foot_r"))).toBeLessThan(0.2);
+      expect(frame.bone("foot_r")[0]).toBeLessThan(frame.bone("upperarm_r")[0] - 0.02);
+      expect(frame.bone("foot_r")[0]).toBeGreaterThan(-0.29);
+    }
+  });
+
+  it("il braccio destro passa fuori dalla gamba destra e arriva sopra il pattino, il sinistro è alzato ma non sopra la testa", () => {
+    for (const frame of frames) {
+      expect(frame.bone("lowerarm_r")[0]).toBeLessThan(frame.bone("calf_r")[0] - 0.15);
+      expect(frame.bone("middle_01_r")[1]).toBeGreaterThan(frame.bone("ball_l")[1] + 0.03);
+      expect(frame.bone("hand_l")[1]).toBeGreaterThan(frame.bone("upperarm_l")[1]);
+      expect(frame.bone("hand_l")[1]).toBeLessThan(frame.bone("head")[1] + 0.2);
     }
   });
 });

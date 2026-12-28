@@ -2,6 +2,7 @@ import type { Side } from "../sim/grind/obstacle";
 import type { Fall } from "../sim/skater/events";
 import type { SkaterDrive } from "../sim/skater/Skater";
 import type { SkaterStateName } from "../sim/skater/states/types";
+import { loadGrabCatalog } from "../sim/tricks/grabs.ts";
 import { loadGrindCatalog } from "../sim/tricks/catalog.ts"; // con l'estensione: questo file lo legge anche Node (`npm run assets`)
 
 /**
@@ -56,7 +57,9 @@ type BaseClip = (typeof BASE_CLIPS)[number];
 
 /** La posa di un grind: il nome viene dal suo id nel catalogo (grindClip). */
 type GrindClip = string & { readonly grindClip: true };
-export type ClipName = BaseClip | GrindClip;
+/** La posa di un grab: il nome viene dal suo id nel catalogo (grabClip). */
+type GrabClip = string & { readonly grabClip: true };
+export type ClipName = BaseClip | GrindClip | GrabClip;
 
 /**
  * La posa di un grind. Ognuno ne ha quattro, generate da `make_grind` o, nei groove, da `make_groove` (nico_pose.py): quella con l'ostacolo a destra del
@@ -72,7 +75,15 @@ export function grindClip(grind: string, obstacle: Side, fakie: boolean): ClipNa
 export const GRIND_CLIPS: readonly ClipName[] = loadGrindCatalog().grinds.flatMap(({ id }) =>
   [false, true].flatMap((fakie) => (["right", "left"] as const).map((obstacle) => grindClip(id, obstacle, fakie))));
 
-export const CLIPS: readonly ClipName[] = [...BASE_CLIPS, ...GRIND_CLIPS];
+/** La posa di un grab, in avanti o in fakie. Non c'è allo specchio: la mano è sempre la destra. */
+export function grabClip(grab: string, fakie: boolean): ClipName {
+  return `${grab}${fakie ? "_fakie" : ""}` as GrabClip;
+}
+
+/** Le pose di tutti i grab del catalogo. */
+export const GRAB_CLIPS: readonly ClipName[] = loadGrabCatalog().grabs.flatMap(({ id }) => [grabClip(id, false), grabClip(id, true)]);
+
+export const CLIPS: readonly ClipName[] = [...BASE_CLIPS, ...GRIND_CLIPS, ...GRAB_CLIPS];
 
 /** Si eseguono una volta dall'inizio, e restano ferme sull'ultimo fotogramma. */
 export const ONE_SHOT: ReadonlySet<ClipName> = new Set([
@@ -141,6 +152,8 @@ export interface SkaterSnapshot {
   obstacle: Side;
   /** L'id del grind in corso, se grinda. */
   grind: string | null;
+  /** L'id del grab, da quando la mano parte a quando lascia il pattino. */
+  grab: string | null;
   /** Com'è cominciata l'ultima caduta: conta solo mentre cade. */
   fall: Fall | null;
 }
@@ -155,6 +168,8 @@ export const ANIMATION_TUNING = {
   takeoffFade: 0.1,
   /** Lo stesso all'atterraggio: l'impatto si deve vedere subito (s). */
   landFade: 0.08,
+  /** Lo stesso andando a prendere il pattino: finisce insieme all'arrivo della mano, che dà il nome (reachTime in skating.json) (s). */
+  grabFade: 0.09,
   /** Lo stesso cominciando una caduta (s). */
   fallFade: 0.14,
   /** Sotto questa velocità sta fermo (m/s). */
@@ -243,6 +258,7 @@ export function chooseClips(s: SkaterSnapshot, t = ANIMATION_TUNING): ClipTarget
     if (s.fall?.cause === "wall") return { weights: {}, speeds: {}, fade: t.fade, inert: true };
     return { weights: { [fallClip(s.fall, s.fakie)]: 1 }, speeds: {}, fade: t.fallFade, inert: false };
   }
+  if (s.state === "airborne" && s.grab) return { weights: { [grabClip(s.grab, s.fakie)]: 1 }, speeds: {}, fade: t.grabFade, inert: false };
   if (s.state === "airborne") {
     const takingOff = s.sinceJump < t.takeoff;
     const clip = inStance(takingOff ? "jump_takeoff" : "air", s.fakie);

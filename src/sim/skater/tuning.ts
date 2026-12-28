@@ -52,6 +52,13 @@ export const SKATING_SCHEMA = {
       assistTime: { label: "Anticipo dell'aiuto", unit: "s", min: 0, max: 1, step: 0.01, help: "Quanto prima del contatto comincia l'aiuto allo spin." },
     },
   },
+  grab: {
+    title: "Grab",
+    params: {
+      reachTime: { label: "Arrivo della mano", unit: "s", min: 0, max: 0.6, step: 0.01, help: "Quanto ci mette la mano ad arrivare al pattino. Lasciando prima, la presa non conta." },
+      landingTolerance: { label: "Tolleranza all'atterraggio", unit: "s", min: 0, max: 0.5, step: 0.01, help: "Per quanto si può tenere ancora la presa dopo aver toccato terra, senza cadere." },
+    },
+  },
   landing: {
     title: "Atterraggio",
     params: {

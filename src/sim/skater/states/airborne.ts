@@ -3,9 +3,10 @@ import type { SphereHit } from "../collisionWorld";
 import { FAKIE_MIN_SPEED, STEEP_NORMAL_Y, WORLD_UP } from "../constants";
 import { applyFriction, sweep } from "../motor";
 import { checkLanding, countHalfTurns, DEG_TO_RAD, LANDING_MIN_SPEED, type LandingCheck, projectOnPlane, rotateAround, signedAngle, tiltToward } from "../skaterMath";
+import { type AirTrick, announceAirTrick, stepGrab } from "../grabbing";
 import type { Skater } from "../Skater";
 import { watchObstacle } from "../watching";
-import { spinName } from "../../tricks/naming";
+import { airTrickName } from "../../tricks/naming";
 import { tryStartGrind } from "./grinding";
 import type { SkaterStateBehavior } from "./types";
 
@@ -30,8 +31,9 @@ export const airborne: SkaterStateBehavior = {
     s.coyoteTimer = Math.max(0, s.coyoteTimer - dt);
     s.bufferTimer = Math.max(0, s.bufferTimer - dt);
 
-    // Salto concesso subito dopo aver lasciato il bordo (coyote time)
-    if (input.buttons.jump.released) {
+    // Salto concesso subito dopo aver lasciato il bordo (coyote time), anche se chiesto a terra e rimandato
+    if (input.buttons.jump.released || s.pendingJump) {
+      s.pendingJump = false;
       if (s.coyoteTimer > 0) {
         s.jump(s.lastGroundNormal);
         return;
@@ -49,6 +51,7 @@ export const airborne: SkaterStateBehavior = {
     orientForLanding(s, dt, landing);
     if (landing) assistSpin(s, dt, side, landing);
     s.watched = watchObstacle(s);
+    stepGrab(s, dt);
     if (tryStartGrind(s, dt)) return;
     sweep(s, s.velocity.scale(dt), (hit) => land(s, hit));
   },
@@ -169,14 +172,15 @@ function halfTurnsAt(s: Skater, check: LandingCheck, wall = false): number {
   return countHalfTurns(s.airSpin, (ANGLE_SLACK + (straight ? s.tuning.spin.assistAngle : 0)) * DEG_TO_RAD);
 }
 
-function announceSpin(s: Skater, halfTurns: number, landed: boolean): void {
-  const trick = spinName(s.takeoffFakie, halfTurns);
-  if (trick) s.events.emit("skater:air-trick", { trick, halfTurns, landed });
+/** Quello che si è fatto in questo volo. */
+function airTrick(s: Skater, halfTurns: number): AirTrick {
+  return { trick: airTrickName(s.takeoffFakie, halfTurns, s.lastGrab), halfTurns };
 }
 
 /** @returns true se lo skater si è fermato sulla superficie (atterraggio o caduta), false se ci scivola sopra */
 function land(s: Skater, hit: SphereHit): boolean {
   const { landing, bail } = s.tuning;
+  const holding = s.grab?.arrived ?? false;
   const check = checkLanding(s.up, hit.normal, s.heading, s.velocity, landing);
 
   if (check.outcome === "bail") {
@@ -195,7 +199,7 @@ function land(s: Skater, hit: SphereHit): boolean {
       if (s.speed > FAKIE_MIN_SPEED) s.fakie = check.yaw > 90;
     }
     s.bail({ cause: wall ? "wall" : "landing" });
-    announceSpin(s, halfTurns, false);
+    announceAirTrick(s, airTrick(s, halfTurns), false);
     return true;
   }
 
@@ -218,6 +222,8 @@ function land(s: Skater, hit: SphereHit): boolean {
   s.sinceLanding = 0;
   s.setState("rolling");
   s.events.emit("skater:land", { stance: check.outcome, clean: check.clean, speed: s.speed, halfTurns });
-  announceSpin(s, halfTurns, true);
+  const done = airTrick(s, halfTurns);
+  if (holding) s.lateGrab = { ...done, left: s.tuning.grab.landingTolerance }; // riuscito solo se la lascia subito
+  else announceAirTrick(s, done, true);
   return true;
 }

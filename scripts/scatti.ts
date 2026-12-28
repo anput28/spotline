@@ -6,13 +6,14 @@
  *   npm run scatti -- animazioni <cartella>  ogni animazione in una sequenza di immagini, un foglio per animazione, passaggi compresi;
  *                                            per le cadute anche quanto il corpo affonda o galleggia
  *   npm run scatti -- grind <cartella>       un foglio per grind: la posa da più lati, i pattini da vicino e l'inclinazione, su ledge e rail
+ *   npm run scatti -- grab <cartella>        un foglio per grab: la presa da più lati, in avanti e in fakie
  *   npm run scatti -- fps <cartella>         come su uno schermo a 60 Hz: è la misura da riportare nei ticket
  *   npm run scatti -- fps-libero <cartella>  senza limite di fotogrammi: quanto margine resta
  *
  * Opzioni:
- *   --luogo test-park        un altro luogo (di base il Tombstoned); con `animazioni` solo la caduta dal rail; `grind` usa sempre il park di prova
+ *   --luogo test-park        un altro luogo (di base il Tombstoned); con `animazioni` solo la caduta dal rail; `grind` e `grab` usano sempre il park di prova
  *   --personaggio capsula    la capsula di prova al posto del personaggio
- *   --solo sole              con `personaggio`, `animazioni` e `grind`, solo quelli il cui nome comincia così
+ *   --solo sole              con `personaggio`, `animazioni`, `grind` e `grab`, solo quelli il cui nome comincia così
  *   --indirizzo <url>        di base http://localhost:5173
  *
  * Serve `npm run dev` acceso. Chrome è avviato e chiuso da qui, con un profilo suo; se non è nella
@@ -25,7 +26,8 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import sharp from "sharp";
 import { KEYBOARD_BUTTONS, KEYBOARD_TRICK } from "../src/platform/input/bindings.ts";
-import { type GrindDefinition, loadGrindCatalog } from "../src/sim/tricks/catalog.ts";
+import { type Direction, type GrindDefinition, loadGrindCatalog } from "../src/sim/tricks/catalog.ts";
+import { loadGrabCatalog } from "../src/sim/tricks/grabs.ts";
 
 interface Shot {
   name: string;
@@ -89,7 +91,7 @@ interface Page {
   close(): Promise<void>;
 }
 
-const MODES = ["foto", "personaggio", "animazioni", "grind", "fps", "fps-libero"];
+const MODES = ["foto", "personaggio", "animazioni", "grind", "grab", "fps", "fps-libero"];
 const RUN_SECONDS = 4;
 const LOST_MS = 25;
 
@@ -171,9 +173,13 @@ const SHEET_ROWS = [
   { view: "145", crop: { left: 575, top: 40, width: 770, height: 1000 } },
 ];
 
+function directionKeys(direction: Direction): string[] {
+  return direction === "neutral" ? [] : direction.split("-").map((d) => KEYBOARD_TRICK[d as keyof typeof KEYBOARD_TRICK]);
+}
+
 /** I tasti che chiedono un grind. */
 function keysOf({ id, family, direction, page }: GrindDefinition): string[] {
-  const directions = direction === "neutral" ? [] : direction.split("-").map((d) => KEYBOARD_TRICK[d as keyof typeof KEYBOARD_TRICK]);
+  const directions = directionKeys(direction);
   const pages = page === 2 ? KEYBOARD_BUTTONS.page2.slice(0, 1) : [];
   if (page === 2 && pages.length === 0) throw new Error(`${id}: la pagina 2 non ha ancora un tasto`);
   return [...directions, ...pages, KEYBOARD_BUTTONS[family][0]];
@@ -181,6 +187,9 @@ function keysOf({ id, family, direction, page }: GrindDefinition): string[] {
 
 /** I grind di cui fare foglio e sequenze: tutti quelli del catalogo. */
 const GRINDS = loadGrindCatalog().grinds.map((grind) => ({ name: grind.id, keys: keysOf(grind) }));
+
+/** I grab di cui fare foglio e sequenze: tutti quelli del catalogo. */
+const GRABS = loadGrabCatalog().grabs.map(({ id, direction }) => ({ name: id, keys: [...directionKeys(direction), KEYBOARD_BUTTONS.grab[0]] }));
 
 const FRAMES = 9; // immagini per sequenza
 const SEQUENCES: Sequence[] = (() => {
@@ -245,6 +254,17 @@ const SEQUENCES: Sequence[] = (() => {
         { name: `${name}-uscita-fakie`, at: onLedge(14.95, -1), phases, from: 1.0, every: 0.06, fakie: true },
       ];
     }),
+    // un salto a piena carica con la presa, lasciata prima di terra
+    ...GRABS.flatMap(({ name, keys }) => {
+      const held = (...sides: string[]) => [{ hold: free, seconds: 0.3 }, { hold: [...jump, ...sides], seconds: 0.5 }, { hold: [...keys, ...sides], seconds: 0.54 }, { hold: free, seconds: 1.4 }];
+      return [
+        { name: `presa-${name}`, at: start(5), phases: held(), from: 0.8, every: 0.1 },
+        { name: `presa-${name}-fakie`, at: startFakie(5), phases: held(), from: 0.8, every: 0.1, fakie: true },
+        { name: `presa-${name}-360`, at: `${behind(0.12, 1)} ${start(5)}`, phases: held("ArrowRight"), from: 0.8, every: 0.1, gameCamera: true },
+      ];
+    }),
+    { name: "caduta-presa", at: start(5), phases: [{ hold: free, seconds: 0.3 }, { hold: jump, seconds: 0.5 }, { hold: ["KeyF"], seconds: 2 }], ...fall, from: 1.55 },
+    { name: "presa-poi-grind", at: ontoLedge(false), phases: [{ hold: ["KeyF"], seconds: 0.35 }, { hold: ["KeyQ"], seconds: 0.2 }, { hold: free, seconds: 0.8 }], from: 0.05, every: 0.1 },
     // rotazioni verso lo spigolo a x = 14,95, con l'ostacolo a destra della marcia: il nome dice dove guarda la testa
     ...[
       { name: "rotazione-alley-oop", back: false, side: "ArrowRight", degrees: 180 },
@@ -298,6 +318,17 @@ const GRIND_VIEWS: View[] = [
   { name: "pattini da fuori", angle: -50, distance: 1.75, height: 0.4, target: 0.1 },
   { name: "pattini da davanti", angle: 12, distance: 2.0, height: 0.45, target: 0.1 },
 ];
+/** Le viste del foglio di un grab: angolo dal davanti del corpo (gradi, 90 = dalla sua destra). */
+const GRAB_VIEWS: View[] = [
+  { name: "davanti", angle: 0, distance: 2.9, height: 1.2, target: 1.0 },
+  { name: "tre quarti destra", angle: 45, distance: 2.9, height: 1.3, target: 1.0 },
+  { name: "destra", angle: 90, distance: 2.9, height: 1.1, target: 1.0 },
+  { name: "dietro", angle: 180, distance: 2.9, height: 1.3, target: 1.0 },
+  { name: "sinistra", angle: -90, distance: 2.9, height: 1.1, target: 1.0 },
+  { name: "tre quarti sinistra", angle: -45, distance: 2.9, height: 1.3, target: 1.0 },
+  { name: "pattini da destra", angle: 70, distance: 1.5, height: 0.9, target: 0.7 },
+  { name: "pattini da sinistra", angle: -70, distance: 1.5, height: 0.9, target: 0.7 },
+];
 const LEAN_VIEW = GRIND_VIEWS.find((view) => view.name === "dietro")!;
 const GRIND_LEANS = [-0.9, -0.45, 0, 0.45, 0.9]; // equilibrio: negativo pende a sinistra della marcia
 
@@ -316,12 +347,12 @@ if (!MODES.includes(mode) || !out || !Object.hasOwn(PLACES, values.luogo) || (mo
   process.exit(1);
 }
 const chosen = ({ name }: { name: string }) => name.startsWith(values.solo);
-const selectable = mode === "grind" ? GRINDS : mode === "animazioni" ? SEQUENCES : mode === "personaggio" ? PORTRAITS.map((p) => p.shot) : [];
+const selectable = mode === "grind" ? GRINDS : mode === "grab" ? GRABS : mode === "animazioni" ? SEQUENCES : mode === "personaggio" ? PORTRAITS.map((p) => p.shot) : [];
 if (values.solo && !selectable.some(chosen)) {
-  console.error(`--solo vale con "personaggio", "animazioni" e "grind" e uno dei loro nomi: ${selectable.map((s) => s.name).join(", ")}`);
+  console.error(`--solo vale con "personaggio", "animazioni", "grind" e "grab" e uno dei loro nomi: ${selectable.map((s) => s.name).join(", ")}`);
   process.exit(1);
 }
-const location = mode === "grind" ? "test-park" : values.luogo; // il park di prova ha sia il rail sia il ledge, dritti e in piano
+const location = mode === "grind" || mode === "grab" ? "test-park" : values.luogo; // il park di prova ha sia il rail sia il ledge, dritti e in piano
 const url = new URL(values.indirizzo);
 url.searchParams.set("luogo", location);
 if (values.personaggio) url.searchParams.set("personaggio", values.personaggio);
@@ -583,6 +614,32 @@ async function grindSheets(page: Page): Promise<void> {
   }
 }
 
+/** Un foglio per grab: la presa da più lati, con la mano da vicino, in avanti (prime due righe) e in fakie; il corpo resta fermo in aria. */
+async function grabSheets(page: Page): Promise<void> {
+  const [width, height, columns] = [480, 520, GRAB_VIEWS.length / 2];
+  await addPortraitCamera(page);
+  for (const { name, keys } of GRABS.filter(chosen)) {
+    const tiles: { input: Buffer; left: number; top: number }[] = [];
+    for (const [half, fakie] of [false, true].entries()) {
+      const state = await page.js(`{ const s = game.skater, V = s.position.constructor; s.respawn(); advance(30); const at = s.position.add(new V(0, 1.2, 0));
+        s.fakie = ${fakie}; s.state = "airborne"; ${keys.map((k) => key("keydown", k)).join("")}
+        for (let i = 0; i < 60; i++) { s.position = at.clone(); s.velocity = new V(0, 0, 0); advance(1); } }
+        String(game.skater.grab?.arrived && game.skater.grab.base.id)`);
+      if (state !== name) throw new Error(`presa non riuscita: ${state} invece di ${name}`);
+      for (const [i, view] of GRAB_VIEWS.entries()) {
+        const image = await portrait(page, view, { left: 490, top: 30, width: 942, height: 1020 });
+        tiles.push({ input: await sharp(image).resize(width, height).toBuffer(), left: (i % columns) * width, top: (half * 2 + Math.floor(i / columns)) * height });
+      }
+      await page.js(`${keys.map((k) => key("keyup", k)).join("")} true`);
+    }
+    await sharp({ create: { width: columns * width, height: 4 * height, channels: 3, background: "#000" } })
+      .composite(tiles)
+      .jpeg({ quality: 90 })
+      .toFile(path.join(out, `foglio-${name}.jpg`));
+    console.log(`foglio-${name}.jpg`);
+  }
+}
+
 /** Il foglio delle pose, dagli scatti appena fatti. */
 async function poseSheet(): Promise<void> {
   const [width, height] = [500, 650];
@@ -664,6 +721,7 @@ try {
     if (!values.solo) await poseSheet();
   } else if (mode === "animazioni") await sequences(page);
   else if (mode === "grind") await grindSheets(page);
+  else if (mode === "grab") await grabSheets(page);
   else {
     const result = await fps(page, runs);
     console.log(result);

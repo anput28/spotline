@@ -206,7 +206,8 @@ color.rgb = mix(color.rgb, max(color.rgb, lookTint), ${LOOK.ledgeGlow.toFixed(2)
 ${this.skater ? `color.rgb = mix(color.rgb, max(color.rgb, lookTint), ${LOOK.skaterGlow.toFixed(2)});` : ""}
 vec3 lookRay = vPositionW - vEyePosition.xyz;
 float lookDistance = length(lookRay);
-${this.skater ? `float lookEdge = 1.0 - max(0.0, dot(normalW, -lookRay / lookDistance));
+${this.skater ? `// dove il tessuto si piega molto la normale può guardare via dalla camera: non è un bordo, quindi conta il valore assoluto
+float lookEdge = 1.0 - abs(dot(normalW, -lookRay / lookDistance));
 color.rgb += ${glslColor(rim.color, rim.strength)} * lookEdge * lookEdge * lookEdge;` : ""}
 float lookFog = ${fog.max.toFixed(3)} * (1.0 - exp(-max(0.0, lookDistance - ${fog.start.toFixed(1)}) * ${fog.density.toFixed(5)}));
 color.rgb = mix(color.rgb, lookHaze(lookRay), lookFog);`,

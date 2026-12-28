@@ -272,6 +272,7 @@ export class CharacterView implements GameModule {
       sinceLanding: this.sinceLanding,
       obstacle: this.bodyObstacle,
       grind: s.grind?.base.id ?? null,
+      grab: s.grab?.base.id ?? null,
       fall: s.fall,
     });
   }

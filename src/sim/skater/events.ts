@@ -17,9 +17,12 @@ export interface SkaterEvents {
   "skater:jump": { height: number };
   /** Atterraggio riuscito: verso, pulizia (pattini allineati), velocità dopo il contatto e mezzi giri con segno (positivi a destra). */
   "skater:land": { stance: "forward" | "fakie"; clean: boolean; speed: number; halfTurns: number };
+  /** In volo la mano è arrivata al pattino: nome del grab. */
+  "skater:grab": { trick: string };
   /**
-   * Contatto con il terreno (o un muro) dopo almeno mezzo giro; uno spin che finisce in un grind non lo emette. Nome a schermo (es. "Fakie 180"), mezzi giri con segno (positivi a destra)
-   * e se è riuscito o si è caduti.
+   * Contatto con il terreno (o un muro) dopo almeno mezzo giro o una presa; un volo che finisce in un grind non lo emette. Nome a schermo
+   * (es. "Fakie 360 Mute"), mezzi giri con segno (positivi a destra) e se è riuscito o si è caduti. Chi tocca terra con la presa ancora in
+   * mano lo sa un attimo dopo, quando la lascia o cade.
    */
   "skater:air-trick": { trick: string; halfTurns: number; landed: boolean };
   /** Caduta, con la causa. */

@@ -33,6 +33,10 @@
     "assistAngle": 20,
     "assistTime": 0.2
   },
+  "grab": {
+    "reachTime": 0.2,
+    "landingTolerance": 0.1
+  },
   "landing": {
     "maxTilt": 40,
     "maxYawError": 35,

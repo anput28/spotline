@@ -77,6 +77,10 @@ function pushOrBrake(s: Skater, dt: number, command: number): void {
 function chargeAndJump(s: Skater, dt: number, input: InputFrame): boolean {
   if (input.buttons.jump.down) s.chargeJump(dt, input.move.x);
   if (input.buttons.jump.released || s.pendingJump) {
+    if (s.lateGrab) { // prima si deve sapere se la presa è stata lasciata in tempo
+      s.pendingJump = true;
+      return false;
+    }
     s.pendingJump = false;
     s.grindRequest = null; // la richiesta vale per un volo solo (ADR 0016)
     s.jump(s.groundNormal);

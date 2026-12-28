@@ -11,10 +11,13 @@ export interface GrindVariants {
   sighted: boolean;
 }
 
-/** Nome a schermo di uno spin, es. "Fakie 180"; meno di mezzo giro non ha nome. */
-export function spinName(takeoffFakie: boolean, halfTurns: number): string | null {
-  if (halfTurns === 0) return null;
-  return `${takeoffFakie ? "Fakie " : ""}${Math.abs(halfTurns) * 180}`;
+/** Nome a schermo di spin e grab fatti in un volo, es. "Fakie 360 Mute"; senza una presa e con meno di mezzo giro non c'è. */
+export function airTrickName(takeoffFakie: boolean, halfTurns: number, grab: string | null): string | null {
+  const words: string[] = [];
+  if (halfTurns !== 0) words.push(`${Math.abs(halfTurns) * 180}`);
+  if (grab) words.push(grab);
+  if (words.length === 0) return null;
+  return [...(takeoffFakie ? ["Fakie"] : []), ...words].join(" ");
 }
 
 /**

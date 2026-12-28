@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { createDefaultTuning } from "../sim/skater/tuning";
 import { loadGrindCatalog } from "../sim/tricks/catalog";
+import { loadGrabCatalog } from "../sim/tricks/grabs";
 import { ANIMATION_TUNING, chooseClips, CLIPS, ClipMixer, CrossoverSteps, type SkaterSnapshot } from "./characterAnimation";
 
 const base: SkaterSnapshot = {
@@ -18,6 +20,7 @@ const base: SkaterSnapshot = {
   sinceLanding: Number.POSITIVE_INFINITY,
   obstacle: "right",
   grind: "soul",
+  grab: null,
   fall: null,
 };
 
@@ -56,6 +59,24 @@ describe("animazioni del personaggio", () => {
       expect(chooseClips({ ...base, turning: FULL, speed: 2 }).weights).not.toHaveProperty("turn_right");
       expect(chooseClips({ ...base, turning: FULL, drive: { kind: "push", amount: 1 } }).weights).toEqual({ push: 1 });
       expect(chooseClips({ ...base, turning: FULL, jumpCharge: 1 }).weights).toMatchObject({ turn_right: 0, jump_charge: 1 });
+    });
+  });
+
+  describe("grab", () => {
+    const air = { ...base, state: "airborne", sinceJump: 0.4, grab: "mute" } as const;
+
+    it.each(loadGrabCatalog().grabs)("$id: in volo la sua posa, anche ruotando, in avanti e in fakie", ({ id }) => {
+      expect(chooseClips({ ...air, grab: id }).weights).toEqual({ [id]: 1 });
+      expect(chooseClips({ ...air, grab: id, spinRate: 9 }).weights).toEqual({ [id]: 1 });
+      expect(chooseClips({ ...air, grab: id, fakie: true }).weights).toEqual({ [`${id}_fakie`]: 1 });
+      expect(CLIPS).toEqual(expect.arrayContaining([id, `${id}_fakie`]));
+    });
+
+    it("quando la presa conta, la mano è quasi arrivata: la posa si vede per intero", () => {
+      const mixer = new ClipMixer("air");
+      const targets = chooseClips(air);
+      for (let t = 0; t < createDefaultTuning().grab.reachTime; t += 1 / 60) mixer.update(1 / 60, targets, targets.fade);
+      expect(mixer.weights["mute" as keyof typeof mixer.weights]).toBeGreaterThan(0.9);
     });
   });
 

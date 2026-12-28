@@ -7,8 +7,8 @@ import type { Skater } from "../sim/skater/Skater";
 const LINGER = 1.5;
 
 /**
- * HUD di gioco del trick (ADR 0007, ADR 0016): al centro in basso il nome del grind in corso o dello spin
- * appena atterrato, in rosso se si cade, e la barra dell'equilibrio con l'indicatore che si sposta verso
+ * HUD di gioco del trick (ADR 0007, ADR 0016): al centro in basso il nome del grind in corso, della presa o dei trick
+ * in aria appena atterrati, in rosso se si cade, e la barra dell'equilibrio con l'indicatore che si sposta verso
  * il lato in cui si pende.
  */
 export class TrickHud implements GameModule {
@@ -37,6 +37,8 @@ export class TrickHud implements GameModule {
       if (e.cause === "balance") this.title.classList.add("trick-hud__name--failed");
       this.remaining = LINGER;
     });
+    events.on("skater:grab", (e) => this.show(e.trick, false, Number.POSITIVE_INFINITY)); // fino all'atterraggio o al grind
+    events.on("skater:respawn", () => (this.remaining = 0));
     events.on("skater:air-trick", (e) => this.show(e.trick, !e.landed, LINGER));
   }
 

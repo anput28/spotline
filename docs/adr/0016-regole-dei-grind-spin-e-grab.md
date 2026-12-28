@@ -129,7 +129,11 @@ Ogni grind ha un **livello di difficoltà** diverso nel catalogo. Più è alto, 
 
 ### Grab
 
-- La presa dura finché si tiene il tasto. Chi non la lascia prima di toccare terra **cade**, con circa 0,1 s di tolleranza.
+- La presa dura finché si tiene il tasto. Chi non la lascia prima di toccare terra **cade**, con circa 0,1 s di tolleranza: chi lascia il tasto entro quel tempo dopo il contatto atterra.
+- **La mano arriva in 0,2 s**, e parte almeno 0,08 s dopo lo stacco, quando le gambe hanno finito di spingere. Solo da lì il grab ha un nome e può far cadere: un tocco più breve non conta. Si può tenere il tasto già da terra: la presa parte allo stacco.
+- La direzione si corregge finché la mano non è arrivata; dopo, per cambiare grab si lascia e si riprende il tasto.
+- Se nello stesso volo se ne fanno più d'uno, il nome all'atterraggio è quello dell'ultimo arrivato.
+- Le regole e il Mute arrivano con il ticket #22, poi un ticket per posa: Japan (#25), Safety (#26) e Method (#27). Fino ad allora le loro direzioni danno Mute.
 
 ### Nomi a schermo
 
@@ -140,6 +144,7 @@ Ogni grind ha un **livello di difficoltà** diverso nel catalogo. Più è alto, 
 
 - Ogni trick ha anche la versione in fakie e quella con l'ostacolo dall'altro lato, dove servono.
 - Prima di animare, Angelo approva un foglio con la posa da più lati e una descrizione a parole dei piedi. Può fornire lui la descrizione, che si chiede all'inizio del ticket: Book of Grinds mostra Royale, Unity e Torque solo in foto, e per i grab manca una fonte che dica quale mano prende quale pattino.
+- **In volo le punte dei pattini sono sempre inclinate verso il basso**, in tutti i trick (Angelo, 2026-12-28). Per ora la rispetta il Mute; nel salto semplice e negli spin le punte sono ancora in su di 10°, da correggere.
 
 ### Parametri
 
