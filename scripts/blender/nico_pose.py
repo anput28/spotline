@@ -167,6 +167,7 @@ def apply_pose(arm, pose, frame):
         pb.keyframe_insert("location", frame=frame)
 
 
+AIR_TOES = 50  # salto e spin: quanto le punte dei pattini sono inclinate verso il basso (gradi; Angelo, 2026-12-28, ADR 0016)
 FAKIE_SHOULDERS = 55.0  # in fakie: angolo tra spalle e fianchi visto dall'alto (gradi, a sinistra; ADR 0015: 50-60)
 SPINE_TWIST = {"spine": 0.3, "chest": 0.7}  # come la torsione si distribuisce lungo la schiena
 
@@ -661,7 +662,7 @@ def build_animations(arm):
             "forearm.L": (-48, 0, 0), "forearm.R": (-55, 0, 0),
             "hand.L": (0, 0, 10), "hand.R": (0, 0, -10),
         }, feet(0.13, -0.03, -0.13, 0.03, 6, -6, lz=0.44 + 0.02 * b, rz=0.42 + 0.02 * b,
-                lrot=(-10, 0, 6), rrot=(-10, 0, -6)), torso(6 * b, 0, 4 * b))
+                lrot=(AIR_TOES, 0, 6), rrot=(AIR_TOES, 0, -6)), torso(6 * b, 0, 4 * b))
     make_action(arm, "air", [(0, air_pose(0)), (20, air_pose(1)), (40, air_pose(0)), (60, air_pose(-1))], 80, flow=True)
 
     # land: impatto assorbito con le gambe, braccia buttate avanti e in fuori, poi si rialza

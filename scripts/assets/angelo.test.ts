@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadGrindCatalog } from "../../src/sim/tricks/catalog.ts";
 import { loadGrabCatalog } from "../../src/sim/tricks/grabs.ts";
-import { ANIMATION_TUNING, CLIPS, type ClipName, grabClip, GRIND_CLIPS, grindClip } from "../../src/view/characterAnimation.ts";
+import { ANIMATION_TUNING, CLIPS, type ClipName, GRAB_CLIPS, grabClip, GRIND_CLIPS, grindClip } from "../../src/view/characterAnimation.ts";
 import { COPING_REST } from "../../src/view/grindStance.ts";
 import { type Frame, framesOf, gazeAngles, shoulderTwist } from "./clipSampler.ts";
 import { createIO } from "./io.ts";
@@ -209,6 +209,40 @@ describe.each(["", "_fakie"])("Angelo pubblicato, salto%s", (stance) => {
   });
 });
 
+/** Le ruote più indietro e più avanti di ogni pattino (numeri dei punti di skateSurface), viste da fermo con le ruote a terra. */
+const wheelEnds = Object.fromEntries((["l", "r"] as const).map((side) => {
+  const wheels = framesOf(published, "idle")[0].skateSurface(side).map((p, i) => ({ p, i })).filter(({ p }) => p[1] < 0.004).sort((a, b) => a.p[2] - b.p[2]);
+  return [side, [wheels[0].i, wheels[wheels.length - 1].i]];
+})) as Record<"l" | "r", number[]>;
+
+/** Quanto la punta del pattino è inclinata verso il basso (gradi, negativa se è in su). */
+function toesDown(frame: Frame, side: "l" | "r"): number {
+  const [heel, toe] = frame.skateSurface(side, wheelEnds[side]);
+  return (Math.asin((heel[1] - toe[1]) / distance(heel, toe)) * 180) / Math.PI;
+}
+
+describe("Angelo pubblicato, punte dei pattini in volo (Angelo, 2026-12-28)", () => {
+  const flying: ClipName[] = ["air", "air_fakie", "spin_rotate", "spin_rotate_fakie", "spin_rotate_mirror", "spin_rotate_mirror_fakie", ...GRAB_CLIPS];
+
+  it.each(flying)("%s: sempre ben in basso", (clip) => {
+    for (const frame of framesOf(published, clip)) for (const side of ["l", "r"] as const) expect(toesDown(frame, side), side).toBeGreaterThan(45);
+  });
+
+  it.each<ClipName>(["jump_takeoff", "jump_takeoff_fakie"])("%s: le punte scendono soltanto, fino all'inclinazione del volo", (clip) => {
+    const frames = framesOf(published, clip);
+    const air = framesOf(published, clip === "jump_takeoff" ? "air" : "air_fakie")[0];
+    for (const side of ["l", "r"] as const) {
+      const angles = frames.map((frame) => toesDown(frame, side));
+      for (let i = 1; i < angles.length; i++) expect(angles[i], `${side}, fotogramma ${i}`).toBeGreaterThan(angles[i - 1] - 0.5);
+      expect(Math.abs(angles.at(-1)! - toesDown(air, side)), side).toBeLessThan(2);
+    }
+  });
+
+  it.each<ClipName>(["land_impact", "land_impact_fakie", "spin_land", "spin_land_mirror", "spin_land_fakie"])("%s: a terra i pattini sono piatti dal primo istante", (clip) => {
+    for (const frame of framesOf(published, clip)) for (const side of ["l", "r"] as const) expect(Math.abs(toesDown(frame, side)), side).toBeLessThan(1.5);
+  });
+});
+
 // `side` è la parte verso cui si gira: 1 a sinistra
 describe("Angelo pubblicato, spin", () => {
   /** Quanto sono girate le spalle rispetto ai pattini (gradi, positivo a sinistra). */
@@ -321,14 +355,7 @@ describe.each(["mute", "mute_fakie"])("Angelo pubblicato, %s come lo vuole Angel
   });
 
   it("i pattini hanno la punta ben in basso", () => {
-    const rest = framesOf(published, "idle")[0]; // fermo, con le ruote a terra
-    for (const s of ["l", "r"] as const) {
-      const wheels = rest.skateSurface(s).map((p, i) => ({ p, i })).filter(({ p }) => p[1] < 0.004).sort((a, b) => a.p[2] - b.p[2]);
-      for (const frame of frames) {
-        const [heel, toe] = frame.skateSurface(s, [wheels[0].i, wheels[wheels.length - 1].i]);
-        expect(Math.asin((heel[1] - toe[1]) / distance(heel, toe)) * 180 / Math.PI, s).toBeGreaterThan(50);
-      }
-    }
+    for (const frame of frames) for (const s of ["l", "r"] as const) expect(toesDown(frame, s), s).toBeGreaterThan(50);
   });
 
   it("le gambe sono quasi allineate, e il busto pende poco di lato", () => {

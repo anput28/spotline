@@ -7,13 +7,14 @@
  *                                            per le cadute anche quanto il corpo affonda o galleggia
  *   npm run scatti -- grind <cartella>       un foglio per grind: la posa da più lati, i pattini da vicino e l'inclinazione, su ledge e rail
  *   npm run scatti -- grab <cartella>        un foglio per grab: la presa da più lati, in avanti e in fakie
+ *   npm run scatti -- volo <cartella>        lo stesso per il salto semplice e per lo spin
  *   npm run scatti -- fps <cartella>         come su uno schermo a 60 Hz: è la misura da riportare nei ticket
  *   npm run scatti -- fps-libero <cartella>  senza limite di fotogrammi: quanto margine resta
  *
  * Opzioni:
- *   --luogo test-park        un altro luogo (di base il Tombstoned); con `animazioni` solo la caduta dal rail; `grind` e `grab` usano sempre il park di prova
+ *   --luogo test-park        un altro luogo (di base il Tombstoned); con `animazioni` solo la caduta dal rail; `grind`, `grab` e `volo` usano sempre il park di prova
  *   --personaggio capsula    la capsula di prova al posto del personaggio
- *   --solo sole              con `personaggio`, `animazioni`, `grind` e `grab`, solo quelli il cui nome comincia così
+ *   --solo sole              con `personaggio`, `animazioni`, `grind`, `grab` e `volo`, solo quelli il cui nome comincia così
  *   --indirizzo <url>        di base http://localhost:5173
  *
  * Serve `npm run dev` acceso. Chrome è avviato e chiuso da qui, con un profilo suo; se non è nella
@@ -91,7 +92,7 @@ interface Page {
   close(): Promise<void>;
 }
 
-const MODES = ["foto", "personaggio", "animazioni", "grind", "grab", "fps", "fps-libero"];
+const MODES = ["foto", "personaggio", "animazioni", "grind", "grab", "volo", "fps", "fps-libero"];
 const RUN_SECONDS = 4;
 const LOST_MS = 25;
 
@@ -188,8 +189,18 @@ function keysOf({ id, family, direction, page }: GrindDefinition): string[] {
 /** I grind di cui fare foglio e sequenze: tutti quelli del catalogo. */
 const GRINDS = loadGrindCatalog().grinds.map((grind) => ({ name: grind.id, keys: keysOf(grind) }));
 
+/** Una posa di volo: i tasti che la danno e, se è una presa, l'id del grab che deve risultare. */
+interface Flight {
+  name: string;
+  keys: string[];
+  grab?: string;
+}
+
 /** I grab di cui fare foglio e sequenze: tutti quelli del catalogo. */
-const GRABS = loadGrabCatalog().grabs.map(({ id, direction }) => ({ name: id, keys: [...directionKeys(direction), KEYBOARD_BUTTONS.grab[0]] }));
+const GRABS: Flight[] = loadGrabCatalog().grabs.map(({ id, direction }) => ({ name: id, grab: id, keys: [...directionKeys(direction), KEYBOARD_BUTTONS.grab[0]] }));
+
+/** Le pose di volo senza presa: il salto semplice e lo spin. */
+const FLIGHTS: Flight[] = [{ name: "salto", keys: [] }, { name: "spin", keys: ["ArrowLeft"] }];
 
 const FRAMES = 9; // immagini per sequenza
 const SEQUENCES: Sequence[] = (() => {
@@ -318,8 +329,8 @@ const GRIND_VIEWS: View[] = [
   { name: "pattini da fuori", angle: -50, distance: 1.75, height: 0.4, target: 0.1 },
   { name: "pattini da davanti", angle: 12, distance: 2.0, height: 0.45, target: 0.1 },
 ];
-/** Le viste del foglio di un grab: angolo dal davanti del corpo (gradi, 90 = dalla sua destra). */
-const GRAB_VIEWS: View[] = [
+/** Le viste del foglio di un grab o di una posa di volo: angolo dal davanti del corpo (gradi, 90 = dalla sua destra). */
+const FLIGHT_VIEWS: View[] = [
   { name: "davanti", angle: 0, distance: 2.9, height: 1.2, target: 1.0 },
   { name: "tre quarti destra", angle: 45, distance: 2.9, height: 1.3, target: 1.0 },
   { name: "destra", angle: 90, distance: 2.9, height: 1.1, target: 1.0 },
@@ -347,12 +358,12 @@ if (!MODES.includes(mode) || !out || !Object.hasOwn(PLACES, values.luogo) || (mo
   process.exit(1);
 }
 const chosen = ({ name }: { name: string }) => name.startsWith(values.solo);
-const selectable = mode === "grind" ? GRINDS : mode === "grab" ? GRABS : mode === "animazioni" ? SEQUENCES : mode === "personaggio" ? PORTRAITS.map((p) => p.shot) : [];
+const selectable = mode === "grind" ? GRINDS : mode === "grab" ? GRABS : mode === "volo" ? FLIGHTS : mode === "animazioni" ? SEQUENCES : mode === "personaggio" ? PORTRAITS.map((p) => p.shot) : [];
 if (values.solo && !selectable.some(chosen)) {
-  console.error(`--solo vale con "personaggio", "animazioni", "grind" e "grab" e uno dei loro nomi: ${selectable.map((s) => s.name).join(", ")}`);
+  console.error(`--solo vale con "personaggio", "animazioni", "grind", "grab" e "volo" e uno dei loro nomi: ${selectable.map((s) => s.name).join(", ")}`);
   process.exit(1);
 }
-const location = mode === "grind" || mode === "grab" ? "test-park" : values.luogo; // il park di prova ha sia il rail sia il ledge, dritti e in piano
+const location = ["grind", "grab", "volo"].includes(mode) ? "test-park" : values.luogo; // il park di prova ha sia il rail sia il ledge, dritti e in piano
 const url = new URL(values.indirizzo);
 url.searchParams.set("luogo", location);
 if (values.personaggio) url.searchParams.set("personaggio", values.personaggio);
@@ -614,19 +625,19 @@ async function grindSheets(page: Page): Promise<void> {
   }
 }
 
-/** Un foglio per grab: la presa da più lati, con la mano da vicino, in avanti (prime due righe) e in fakie; il corpo resta fermo in aria. */
-async function grabSheets(page: Page): Promise<void> {
-  const [width, height, columns] = [480, 520, GRAB_VIEWS.length / 2];
+/** Un foglio per posa di volo (con `grab` una presa): da più lati e con i pattini da vicino, in avanti (prime due righe) e in fakie; il corpo resta fermo in aria. */
+async function flightSheets(page: Page, poses: readonly Flight[]): Promise<void> {
+  const [width, height, columns] = [480, 520, FLIGHT_VIEWS.length / 2];
   await addPortraitCamera(page);
-  for (const { name, keys } of GRABS.filter(chosen)) {
+  for (const { name, keys, grab } of poses.filter(chosen)) {
     const tiles: { input: Buffer; left: number; top: number }[] = [];
     for (const [half, fakie] of [false, true].entries()) {
       const state = await page.js(`{ const s = game.skater, V = s.position.constructor; s.respawn(); advance(30); const at = s.position.add(new V(0, 1.2, 0));
         s.fakie = ${fakie}; s.state = "airborne"; ${keys.map((k) => key("keydown", k)).join("")}
         for (let i = 0; i < 60; i++) { s.position = at.clone(); s.velocity = new V(0, 0, 0); advance(1); } }
         String(game.skater.grab?.arrived && game.skater.grab.base.id)`);
-      if (state !== name) throw new Error(`presa non riuscita: ${state} invece di ${name}`);
-      for (const [i, view] of GRAB_VIEWS.entries()) {
+      if (state !== String(grab)) throw new Error(`${name}: presa ${state} invece di ${grab}`);
+      for (const [i, view] of FLIGHT_VIEWS.entries()) {
         const image = await portrait(page, view, { left: 490, top: 30, width: 942, height: 1020 });
         tiles.push({ input: await sharp(image).resize(width, height).toBuffer(), left: (i % columns) * width, top: (half * 2 + Math.floor(i / columns)) * height });
       }
@@ -721,7 +732,8 @@ try {
     if (!values.solo) await poseSheet();
   } else if (mode === "animazioni") await sequences(page);
   else if (mode === "grind") await grindSheets(page);
-  else if (mode === "grab") await grabSheets(page);
+  else if (mode === "grab") await flightSheets(page, GRABS);
+  else if (mode === "volo") await flightSheets(page, FLIGHTS);
   else {
     const result = await fps(page, runs);
     console.log(result);

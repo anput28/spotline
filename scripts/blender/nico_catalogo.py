@@ -8,7 +8,7 @@ passando le pose che ha già definito.
 
 import math
 
-from nico_pose import FAKIE_GAZE, FAKIE_SHOULDERS, SPIN_GAZE, feet, make_action, merge, mirror_pose
+from nico_pose import AIR_TOES, FAKIE_GAZE, FAKIE_SHOULDERS, SPIN_GAZE, feet, make_action, merge, mirror_pose
 
 
 def arms(l, r):
@@ -232,9 +232,9 @@ def build(arm, ns):
     make_action(arm, "stumble", [(0, glide0), (5, s1), (12, s2), (20, s3), (34, glide0)])
 
     # ------------------------------------------------------------------ Salti e spin
-    # hop: saltello: piccola carica, piedi su, ammortizza
+    # hop: saltello: piccola carica, piedi su, ammortizza; è basso, quindi le punte scendono meno che nel salto (AIR_TOES)
     hop_up = add(merge(air_pose(0), hips(0, 0, -0.06, 8), feet(0.12, -0.05, -0.12, 0.05, 8, -10, lz=0.30, rz=0.29,
-                                                               lrot=(-6, 0, 8), rrot=(-6, 0, -10))))
+                                                               lrot=(15, 0, 8), rrot=(15, 0, -10))))
     make_action(arm, "hop", [(0, glide0), (4, merge(crouch_pose(0), hips(0, 0.04, -0.22, 14))), (9, hop_up),
                              (14, merge(land1, hips(0, 0.03, -0.24, 14))), (24, glide0)])
 
@@ -328,7 +328,7 @@ def build(arm, ns):
     def spin(b):
         return add(merge(air_pose(b), hips(0, 0, -0.03, 4), back(10, 4),
                          arms((-34, 44, -34, -116), (-42, 44, -34, -108)),
-                         feet(0.10, -0.03, -0.10, 0.03, 4, -4, lz=0.47 + 0.01 * b, rz=0.46 + 0.01 * b, lrot=(-10, 0, 4), rrot=(-10, 0, -4))),
+                         feet(0.10, -0.03, -0.10, 0.03, 4, -4, lz=0.47 + 0.01 * b, rz=0.46 + 0.01 * b, lrot=(AIR_TOES, 0, 4), rrot=(AIR_TOES, 0, -4))),
                    {"spine": (0, 0, 6), "chest": (0, 0, 14)})
     spin_keys = [(0, spin(0)), (10, spin(1)), (20, spin(0)), (30, spin(-1))]
     turn, up = FAKIE_GAZE

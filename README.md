@@ -93,11 +93,12 @@ npm run scatti -- personaggio <cartella>  # il personaggio da vicino: mezzo bust
 npm run scatti -- animazioni <cartella>   # ogni animazione in una sequenza di immagini, passaggi compresi: un foglio per animazione; per le cadute anche quanto il corpo affonda o galleggia
 npm run scatti -- grind <cartella>        # un foglio per grind (foglio-soul.jpg): la posa da più lati e l'inclinazione, su ledge e rail del park di prova
 npm run scatti -- grab <cartella>         # un foglio per grab (foglio-mute.jpg): la posa da più lati, in avanti e in fakie, nel park di prova
+npm run scatti -- volo <cartella>         # lo stesso per le pose di volo senza presa: foglio-salto.jpg e foglio-spin.jpg
 npm run scatti -- fps <cartella>          # fps in 1920×1080 a 60 Hz: è la misura da riportare nei ticket
 npm run scatti -- fps-libero <cartella>   # senza limite di fotogrammi: quanto margine resta
 ```
 
-- **Opzioni:** `--luogo test-park` (`grind` e `grab` usano sempre il park di prova; `animazioni` lì fa solo le cadute dal rail), `--personaggio capsula`, `--solo <nome>` (solo gli scatti del personaggio o le animazioni che cominciano così, per esempio `sole` o `spinta`, o i grind o i grab), `--indirizzo <url>` (di base `http://localhost:5173`).
+- **Opzioni:** `--luogo test-park` (`grind`, `grab` e `volo` usano sempre il park di prova; `animazioni` lì fa solo le cadute dal rail), `--personaggio capsula`, `--solo <nome>` (solo gli scatti del personaggio o le animazioni che cominciano così, per esempio `sole` o `spinta`, o i grind, i grab o le pose di volo), `--indirizzo <url>` (di base `http://localhost:5173`).
 - **Chrome:** lo strumento ne avvia uno suo, senza finestra. Se non è nella cartella solita di Windows, il percorso va nella variabile `CHROME`.
 - **Fps:** durante la misura il computer non deve fare altro. Lo strumento chiede la scheda grafica integrata; quella usata è scritta nel risultato (`gpu`).
 - **`persi`:** fotogrammi durati più di 25 ms; `primi_persi` dice quando.
