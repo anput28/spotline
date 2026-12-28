@@ -348,8 +348,6 @@ describe.each(loadGrabCatalog().grabs.flatMap(({ id }) => [false, true].map((fak
 
 describe.each(["mute", "mute_fakie"])("Angelo pubblicato, %s come lo vuole Angelo (2026-12-28)", (clip) => {
   const frames = framesOf(published, clip);
-  const degrees = (a: number[], b: number[]) => Math.acos(a.reduce((sum, v, i) => sum + v * b[i], 0) / (Math.hypot(...a) * Math.hypot(...b))) * 180 / Math.PI;
-  const from = (a: ArrayLike<number>, b: ArrayLike<number>) => [0, 1, 2].map((i) => b[i] - a[i]);
 
   it("le cosce stanno a circa 90 gradi dal busto", () => {
     for (const frame of frames) for (const s of ["l", "r"]) {
@@ -390,7 +388,7 @@ describe.each(["mute", "mute_fakie"])("Angelo pubblicato, %s come lo vuole Angel
   });
 });
 
-describe.each(["japan", "japan_fakie"])("Angelo pubblicato, %s come lo vuole Angelo (2026-12-28)", (clip) => {
+describe.each(["japan", "japan_fakie"])("Angelo pubblicato, %s come lo vuole Angelo (2026-12-29)", (clip) => {
   const frames = framesOf(published, clip);
 
   it("le gambe sono piegate in orizzontale, verso destra", () => {
@@ -410,25 +408,30 @@ describe.each(["japan", "japan_fakie"])("Angelo pubblicato, %s come lo vuole Ang
     }
   });
 
-  it("il ginocchio destro è appoggiato sul pattino sinistro, il pattino destro va oltre la spalla destra", () => {
+  it("il ginocchio destro è appoggiato sul pattino sinistro", () => {
     for (let i = 0; i < frames.length; i += 5) {
       const knee = frames[i].bone("calf_r");
       const nearest = frames[i].skateSurface("l").reduce((best, p) => (distance(p, knee) < distance(best, knee) ? p : best));
-      // dall'osso alla stoffa del ginocchio ci sono circa 9 cm, e il pattino tocca appena sopra il ginocchio, sotto la coscia
+      // dall'osso alla stoffa del ginocchio ci sono circa 9 cm, e il pattino tocca sotto il ginocchio, dalla parte del polpaccio
       expect(distance(nearest, knee), `fotogramma ${i}`).toBeGreaterThan(0.09);
       expect(distance(nearest, knee), `fotogramma ${i}`).toBeLessThan(0.16);
       expect(nearest[1], `fotogramma ${i}`).toBeLessThan(knee[1]);
-      expect(frames[i].bone("foot_r")[0]).toBeLessThan(frames[i].bone("upperarm_r")[0] - 0.08);
+    }
+  });
+
+  it("il pattino destro è oltre la spalla destra, ma vicino", () => {
+    for (const frame of frames) {
+      const beyond = frame.bone("upperarm_r")[0] - frame.bone("foot_r")[0];
+      expect(beyond).toBeGreaterThan(0.08);
+      expect(beyond).toBeLessThan(0.26);
     }
   });
 
   it("le ginocchia sono ben piegate, con i pattini vicini al busto", () => {
     for (const frame of frames) {
-      for (const [side, bend] of [["l", 55], ["r", 75]] as const) {
+      for (const [side, maxAngle] of [["l", 55], ["r", 75]] as const) {
         const [hip, knee, ankle] = ["thigh", "calf", "foot"].map((bone) => frame.bone(`${bone}_${side}`));
-        const [thigh, shin] = [distance(hip, knee), distance(knee, ankle)];
-        const angle = (Math.acos((thigh ** 2 + shin ** 2 - distance(hip, ankle) ** 2) / (2 * thigh * shin)) * 180) / Math.PI;
-        expect(angle, side).toBeLessThan(bend);
+        expect(degrees(from(knee, hip), from(knee, ankle)), side).toBeLessThan(maxAngle);
       }
     }
   });
@@ -452,8 +455,7 @@ describe.each(["japan", "japan_fakie"])("Angelo pubblicato, %s come lo vuole Ang
         return { points: toe.map((x, i) => x - heel[i]), shin: frame.bone(`foot_${s}`).map((x, i) => x - (heel[i] + toe[i]) / 2) };
       });
       for (const line of ["points", "shin"] as const) {
-        const cos = left[line].reduce((sum, x, i) => sum + x * right[line][i], 0) / (Math.hypot(...left[line]) * Math.hypot(...right[line]));
-        expect((Math.acos(Math.min(1, cos)) * 180) / Math.PI, line).toBeLessThan(6); // i punti misurati sono speculari tra i due pattini: anche paralleli danno circa 4 gradi
+        expect(degrees(left[line], right[line]), line).toBeLessThan(6); // i punti misurati sono speculari tra i due pattini: anche paralleli danno circa 4 gradi
       }
     }
   });
@@ -471,9 +473,22 @@ describe.each(["japan", "japan_fakie"])("Angelo pubblicato, %s come lo vuole Ang
     }
   });
 
+  it("la mano destra arriva dall'esterno del pattino", () => {
+    for (const frame of frames) {
+      const [heel, toe] = frame.skateSurface("r", wheelEnds.r);
+      const [t, up] = [from(heel, toe), from(heel, frame.bone("foot_r"))];
+      const outward = [t[1] * up[2] - t[2] * up[1], t[2] * up[0] - t[0] * up[2], t[0] * up[1] - t[1] * up[0]];
+      const wrist = from(frame.bone("foot_r"), frame.bone("hand_r"));
+      expect(wrist.reduce((sum, x, i) => sum + x * outward[i], 0) / Math.hypot(...outward)).toBeGreaterThan(0.05);
+    }
+  });
+
   it("il braccio sinistro è aperto di lato, poco sopra la spalla", () => {
     for (const frame of frames) {
       const [shoulder, hand] = [frame.bone("upperarm_l"), frame.bone("hand_l")];
+      // di lato rispetto alle spalle, che in fakie sono girate
+      const [arm, shoulders] = [from(shoulder, hand), from(frame.bone("upperarm_r"), shoulder)].map(([x, , z]) => [x, 0, z]);
+      expect(degrees(arm, shoulders)).toBeLessThan(45);
       const raised = (Math.asin((hand[1] - shoulder[1]) / distance(shoulder, hand)) * 180) / Math.PI;
       expect(raised).toBeGreaterThan(0);
       expect(raised).toBeLessThan(25);
@@ -481,15 +496,14 @@ describe.each(["japan", "japan_fakie"])("Angelo pubblicato, %s come lo vuole Ang
   });
 });
 
-it("Angelo pubblicato, japan: il busto non si piega in avanti per arrivare al pattino", () => {
-  for (const frame of framesOf(published, "japan")) {
+it.each([
+  { clip: "japan", limit: 32 },
+  { clip: "japan_fakie", limit: 42 }, // le spalle girate portano il busto un po' più avanti
+])("Angelo pubblicato, $clip: il busto non si piega in avanti per arrivare al pattino", ({ clip, limit }) => {
+  for (const frame of framesOf(published, clip)) {
     const [pelvis, neck] = [frame.bone("pelvis"), frame.bone("neck_01")];
-    expect((Math.atan2(neck[2] - pelvis[2], neck[1] - pelvis[1]) * 180) / Math.PI).toBeLessThan(32);
+    expect((Math.atan2(neck[2] - pelvis[2], neck[1] - pelvis[1]) * 180) / Math.PI).toBeLessThan(limit);
   }
-});
-
-it("Angelo pubblicato, japan: il pattino destro è oltre la spalla destra ma vicino", () => {
-  for (const frame of framesOf(published, "japan")) expect(frame.bone("upperarm_r")[0] - frame.bone("foot_r")[0]).toBeLessThan(0.26);
 });
 
 describe("Angelo pubblicato, gambe", () => {
@@ -1040,6 +1054,17 @@ function skateGap(frames: readonly Frame[]): number {
 function step(from: Frame, to: Frame, bone: string): number[] {
   const [a, b] = [from.bone(bone), to.bone(bone)];
   return b.map((x, i) => x - a[i]);
+}
+
+/** Il vettore da `a` a `b`. */
+function from(a: ArrayLike<number>, b: ArrayLike<number>): number[] {
+  return [0, 1, 2].map((i) => b[i] - a[i]);
+}
+
+/** L'angolo tra due vettori, in gradi. */
+function degrees(a: number[], b: number[]): number {
+  const cos = a.reduce((sum, v, i) => sum + v * b[i], 0) / (Math.hypot(...a) * Math.hypot(...b));
+  return (Math.acos(Math.min(1, Math.max(-1, cos))) * 180) / Math.PI;
 }
 
 function distance(a: readonly number[], b: readonly number[]): number {
