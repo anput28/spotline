@@ -1,6 +1,6 @@
 # Blading Game
 
-Simulatore di pattinaggio aggressive nel browser, ambientato in luoghi reali della Puglia. Realizzato con [Babylon.js](https://www.babylonjs.com/) e Havok Physics.
+Simulatore di pattinaggio aggressive ambientato in luoghi reali, a partire dalla Puglia. Realizzato con [Babylon.js](https://www.babylonjs.com/) e Havok Physics.
 
 ## Avvio in locale
 
@@ -22,7 +22,7 @@ npm run dev
 | `npm run assets` | Controlla e ottimizza i GLB esportati da Blender (vedi sotto) |
 | `npm run graffiti` | Ridisegna i graffiti e la rete del Tombstoned (vedi sotto) |
 
-Il deploy su GitHub Pages avviene in automatico a ogni push su `main` o `alternative-dev` (vedi `.github/workflows/deploy.yml`): `main` in `/`, `alternative-dev` in `/alternative/`.
+Il deploy su GitHub Pages avviene in automatico a ogni push su `main` o `alternative-dev` (vedi `.github/workflows/deploy.yml`): `main` in `/`, `alternative-dev` in `/alternative/`. È in preparazione il passaggio a itch.io: vedi [docs/pubblicazione-itch.md](docs/pubblicazione-itch.md).
 
 ## Comandi di gioco (provvisori)
 
@@ -130,10 +130,10 @@ src/
 - [Piano del primo traguardo](docs/piano-primo-traguardo.md)
 - [Materiale di riferimento per gli skatepark](docs/riferimenti-skatepark.md)
 - [Modo di lavorare](docs/modo-di-lavorare.md)
+- [Pubblicazione su itch.io](docs/pubblicazione-itch.md)
 - [Decisioni architetturali](docs/adr/)
 
 ## Licenze
 
-- **Codice:** [MIT](LICENSE).
-- **Asset propri** (`public/assets/`, `content/`): **tutti i diritti riservati**. Non è consentito riutilizzarli o ridistribuirli senza autorizzazione.
+- **Codice e asset propri:** [tutti i diritti riservati](LICENSE). Non è consentito riutilizzarli o ridistribuirli senza autorizzazione. Il codice pubblicato fino al 2026-12-28 con licenza MIT resta disponibile con quella licenza ([ADR 0017](docs/adr/0017-vendita-e-pubblico.md)).
 - **Asset di terzi:** ognuno con la propria licenza, elencata in [CREDITS.md](CREDITS.md).

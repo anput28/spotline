@@ -22,7 +22,11 @@ Lo stile viene prima della specifica perché si decide guardandolo.
 
 1. **Aspetto e movimento** (✅ completato il 2026-12-26, issue #3)**:** Angelo, il park e le cinque animazioni della prova (fermo, spinta, salto, atterraggio, Soul), più le cadute.
 2. **Grind e trick:** gli altri grind, gli spin e i grab. Passo 1 concluso il 2026-12-26: le regole sono nell'[ADR 0016](adr/0016-regole-dei-grind-spin-e-grab.md).
-3. **Demo completa:** una pattinata più fluida e divertente, il resto del catalogo delle animazioni, suoni, HUD e menu. Comincia dal passo 1, per decidere che cosa cambiare nella pattinata.
+3. **Demo completa:** una pattinata più fluida e divertente, il resto del catalogo delle animazioni, suoni, HUD e menu. Comincia dal passo 1, per decidere che cosa cambiare nella pattinata. Comprende una **versione demo separata** da quella completa: un luogo, un personaggio, una parte dei trick.
+4. **Contenuti del gioco completo:** altri 3-4 luoghi, altri 3 personaggi inventati, punteggio, livelli e sblocchi. Il secondo luogo si fa per primo, perché dice quanto costa ognuno.
+5. **Steam:** programma Windows, gamepad, salvataggi, inglese e italiano, prove su più computer.
+
+I blocchi 4 e 5 e la promozione vengono dall'[ADR 0017](adr/0017-vendita-e-pubblico.md).
 
 La specifica di un blocco si scrive solo quando il precedente è finito, così tiene conto di quello che si è imparato.
 
@@ -39,7 +43,7 @@ La specifica di un blocco si scrive solo quando il precedente è finito, così t
 
 - Si lavora su `alternative-dev`. `main` segue la sua strategia e non si tocca da qui.
 - Il codice del prototipo resta in un branch `prototype/<nome>`. Su `alternative-dev` arriva solo lo stile scelto.
-- Ogni push su `alternative-dev` pubblica entrambe le versioni: `main` in `/`, questa in [`/alternative/`](https://anput28.github.io/spotline/alternative/). Un push su `main` toglie questa versione dal sito, finché il suo `deploy.yml` non è aggiornato: si ripubblica con `gh workflow run deploy.yml --ref alternative-dev`.
+- Ogni push su `alternative-dev` pubblica entrambe le versioni: `main` in `/`, questa in [`/alternative/`](https://anput28.github.io/spotline/alternative/). Un push su `main` toglie questa versione dal sito, finché il suo `deploy.yml` non è aggiornato: si ripubblica con `gh workflow run deploy.yml --ref alternative-dev`. Vale fino al passaggio a itch.io, descritto in [pubblicazione-itch.md](pubblicazione-itch.md).
 
 ### Issue
 

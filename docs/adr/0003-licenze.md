@@ -4,6 +4,8 @@
 - **Data:** 2026-12-03
 - **Decisore:** Angelo (Project Manager / Design Architect)
 
+> **Sul branch `alternative-dev`** l'[ADR 0017](0017-vendita-e-pubblico.md) (2026-12-28) sostituisce la licenza MIT del codice con "tutti i diritti riservati". Le regole sugli asset di terzi e sulla musica restano valide.
+
 ## Contesto
 
 Il repository è pubblico (ADR 0002). Senza una licenza esplicita, il codice risulterebbe "tutti i diritti riservati". Inoltre gli asset propri (modelli di persone, pattini e luoghi) richiedono una tutela diversa da quella del codice.

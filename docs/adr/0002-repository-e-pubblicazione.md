@@ -4,6 +4,8 @@
 - **Data:** 2026-12-03
 - **Decisore:** Angelo (Project Manager / Design Architect)
 
+> **Sul branch `alternative-dev`** l'[ADR 0017](0017-vendita-e-pubblico.md) (2026-12-28) sostituisce i punti 1, 3, 4 e 5: repository privato, pubblicazione su itch.io e Steam, personaggi inventati. Il punto 2 resta valido.
+
 ## Contesto
 
 Il gioco usa modelli 3D di persone, pattini e luoghi reali, prodotti a partire da foto, video, misure e file Blender. Bisogna decidere dove sta il codice, dove sta il materiale di lavoro e dove si pubblica il gioco.

@@ -1,0 +1,36 @@
+# Pubblica questa versione su itch.io (docs/pubblicazione-itch.md).
+# Resta spento finché nel repository non c'è la variabile ITCH_TARGET (utente/gioco).
+name: Pubblicazione su itch.io
+
+on:
+  push:
+    branches: [alternative-dev]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: itch
+  cancel-in-progress: true
+
+jobs:
+  itch:
+    if: vars.ITCH_TARGET != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci && npm test && npm run build
+      - name: Scarica butler, lo strumento di itch.io
+        run: |
+          curl -fsSL -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip -q butler.zip -d butler
+          chmod +x butler/butler
+      - name: Carica il gioco
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+          ITCH_TARGET: ${{ vars.ITCH_TARGET }}
+        run: ./butler/butler push dist "$ITCH_TARGET:web" --userversion "$GITHUB_SHA"

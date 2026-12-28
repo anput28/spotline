@@ -11,6 +11,8 @@
 >   - **[?]** = non sono sicuro, ne parliamo
 >
 > Le domande tra parentesi sono solo spunti, non devi rispondere a tutte.
+>
+> **Aggiornato il 2026-12-28:** il gioco si vende e si rivolge a qualsiasi pattinatore; i personaggi sono inventati ([ADR 0017](adr/0017-vendita-e-pubblico.md)).
 
 ---
 
@@ -26,10 +28,10 @@ Il sistema di comandi descritto dopo permetti di effettuare più trick/grind in 
 Quando l'utente non vuole più giocare, mette pausa ed esce dal gioco tornando al menu._
 
 **La sensazione che voglio dare:**
-_Sfida e divertimento: questo deve essere uno gioco per i miei compagni di allenamento (facciamo parte di una academy di pattinaggio aggressive) in cui loro possono provare dei grind con i loro personaggi digitali nei luoghi della Puglia in cui ci alleniamo._
+_Sfida e divertimento: questo deve essere un gioco per qualsiasi pattinatore aggressive, ovunque si trovi, in cui può provare grind veri in spot veri, a partire da quelli della Puglia in cui mi alleno._
 
 **Cosa lo rende diverso / interessante:**
-_Questo è un vero e proprio simulatore di pattinaggio aggressive in luoghi reali. I luoghi selezionabili devono essere luoghi reali in Puglia, come skatepark, bowl o zone della città, ricreati in 3d partendo da riferimenti reali come immagini e progetti trovati online. I personaggi saranno reali, perchè saranno gli avatar dei miei compagni. I modelli di pattini anche saranno quelli realmente in commercio, o comunque molto simili per non avere problemi legati. I grind e gli air trick saranno le repliche di quelli descritti in https://bookofgrinds.com/index.html._
+_Questo è un vero e proprio simulatore di pattinaggio aggressive in luoghi reali. I luoghi selezionabili devono essere luoghi reali, a partire dalla Puglia, come skatepark, bowl o zone della città, ricreati in 3d partendo da riferimenti reali come immagini e progetti trovati online. Almeno un luogo deve essere famoso tra i pattinatori fuori dalla Puglia. I personaggi saranno inventati. I modelli di pattini anche saranno quelli realmente in commercio, o comunque molto simili per non avere problemi legati. I grind e gli air trick saranno le repliche di quelli descritti in https://bookofgrinds.com/index.html._
 
 ---
 
@@ -71,8 +73,8 @@ Non c'è una durata fissa, l'utente può giocare quanto vuole.
 
 ## 4. Mondo, personaggi e storia
 
-- **Ambientazione:** _Puglia attuale: il gioco permette di pattinare in luoghi reali della puglia ricreati in 3d tramite tutti i riferimenti necessari._
-- **Protagonista:** _Ogni utente può scegliere il suo giocatore all'inizio, da una lista predefinita, e può giocare solo con quello._
+- **Ambientazione:** _Attuale: il gioco permette di pattinare in luoghi reali, a partire dalla Puglia, ricreati in 3d tramite tutti i riferimenti necessari._
+- **Protagonista:** _Ogni utente può scegliere il suo giocatore all'inizio, da una lista predefinita di personaggi inventati, e può giocare solo con quello._
 - **Storia o pretesto:** _Non c'è una trama, questo è un simulatore di pattinaggio aggressive._
 - **Tono:** _Realistico_
 
@@ -107,23 +109,24 @@ _(Quali schermate immagini? Elenca e descrivi brevemente.)_
 
 - _Giocatore singolo_
 - Classifiche condivise: _per ora no_
-- Salvataggio dei progressi: _nel browser va bene_
+- Salvataggio dei progressi: _nel browser per la demo, sul computer per la versione Steam_
 - Condivisione di risultati / replay: _per ora no_
 
 ---
 
 ## 8. Obiettivi del progetto
 
-- **Perché lo faccio:** _per divertimento, per imparare e per fornire un gioco ad hoc all'associazione con cui faccio pattinaggio._
-- **Chi ci giocherà:** _io e i miei compagni di corso di pattinaggio aggressive._
-- **Dove lo pubblicherei:** _ su itch.io o su github pages._
+- **Perché lo faccio:** _per divertimento, per imparare e per vendere un gioco fatto da un pattinatore per i pattinatori._
+- **Chi ci giocherà:** _qualsiasi pattinatore aggressive, in Italia e all'estero. I miei compagni di academy sono i primi a provarlo._
+- **Dove lo pubblicherei:** _il gioco completo a pagamento su Steam, per Windows; una demo gratuita nel browser su itch.io._
+- **Lingue:** _inglese e italiano._
 - **Il mio ruolo:** _Sono un programmatore con esperienza in web development. In questo progetto voglio svolgere la parte del Project Manager e Design Architect. Voglio che sia tu a scrivere il codice ma io devo validare qualsiasi decisione. Soprattuto per la parte dei modelli 3d dei personaggi, pattini e luoghi io ti devo fornire tutto il materiale che potrebbe servirti a creare dei modelli 3d fedeli, sarai tu a decidere se usare blender con mcp o altre soluzioni tecniche, basta che me lo dici e documenti tutto._
 
 ---
 
 ## 9. Preferenze tecniche (solo se ne hai)
 - Linguaggio / framework / motore preferito o da evitare: _Stavo pensando a Three.js con modelli blender, ma non ho una preferenza, valutiamo insieme la soluzione ideale._
-- Deve girare offline? Su browser vecchi? Su dispositivi poco potenti? _Deve girare su browser moderni._
+- Deve girare offline? Su browser vecchi? Su dispositivi poco potenti? _La demo deve girare su browser moderni, il gioco completo su Windows._
 
 ---
 

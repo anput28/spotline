@@ -1,12 +1,16 @@
 # spotline
 
-Gioco di aggressive inline skating nel browser, con personaggi ispirati a persone reali e luoghi reali.
+Gioco di aggressive inline skating nel browser, con personaggi inventati e luoghi reali.
 
 ## Personaggi
 
 **Somiglianza riconoscibile**:
-Il livello di fedeltà di un personaggio alle foto: chi conosce la persona la riconosce da sagoma, capelli, barba, vestiti e colori; i lineamenti del viso sono liberi.
+Vale solo per Angelo. Il livello di fedeltà del personaggio alle foto: chi conosce la persona la riconosce da sagoma, capelli, barba, vestiti e colori; i lineamenti del viso sono liberi.
 _Avoid_: replica, copia fedele
+
+**Personaggio inventato**:
+Un personaggio che non rappresenta nessuna persona reale. Lo sono tutti tranne Angelo, ispirato al decisore stesso.
+_Avoid_: avatar, compagno
 
 **Inquadrature di riferimento**:
 Le due viste su cui si giudica un personaggio: la camera di gioco (5 m dietro, 2 m sopra) e un mezzo busto per menu o scelta del personaggio. Il primo piano del viso non è un obiettivo.
