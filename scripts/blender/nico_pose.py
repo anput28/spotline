@@ -775,6 +775,32 @@ def build_animations(arm):
         }, royale_arms(late), unity_legs((13.26, 30, 0.003), (11.94, 17.94, 0.0017), (8.7, 68)))
     make_groove(arm, "unity", unity_pose, backside_unity_pose)
 
+    # torque (Book of Grinds; Angelo, 2026-12-28): di traverso su un piede solo. Il sinistro, davanti, porta il peso: è coricato di
+    # 40 gradi sul bordo esterno, con il gambale verso la marcia e le ruote indietro. Il destro è sollevato dietro, libero e
+    # quasi parallelo all'altro. Corpo alto, gamba dietro poco raccolta.
+    TORQUE_EDGE = 40
+
+    def torque_legs(pitch, knee, raised, late):
+        """pitch: punte alte (negativo) o basse, quasi uguale nei due pattini; raised: (y, z, pitch) della caviglia sollevata."""
+        y, z, raised_pitch = raised
+        return merge(planted(arm, "L", (pitch, TORQUE_EDGE, 0), CONTACTS["groove_outer"], (0.10, 0, 0.0005)),
+                     {"foot_ik.R": {"loc": (-0.36 - 0.006 * late, y, z + 0.012 * late), "rot": (raised_pitch, TORQUE_EDGE + 2 * late, 0)},
+                      "knee.L": (0, 0, knee), "knee.R": (0, 0, 0)})
+
+    def torque_pose(b, late=0.0):
+        """b: il corpo che molleggia, da -1 a 1; late: braccia e pattino sollevato, in ritardo."""
+        return merge({
+            "hips": {"loc": (0.008 * b, 0.17, -0.200 - 0.010 * b), "rot": (8, 2 * b, 6)},
+            "spine": (18 + b, -1.5 * b, 5), "chest": (10, -1.5 * b, 9), "neck": (-6, 0, 0), "head": (-10, 0, 0),
+        }, royale_arms(late), torque_legs(-18, 0, (-0.04, 0.355, -10), late))
+
+    def backside_torque_pose(b, late=0.0):
+        return merge({
+            "hips": {"loc": (0.008 * b, 0.12, -0.215 - 0.010 * b), "rot": (8, 2 * b, 6)},
+            "spine": (18 + b, -1.5 * b, 5), "chest": (10, -1.5 * b, 9), "neck": (-6, 0, 0), "head": (-10, 0, 0),
+        }, royale_arms(late), torque_legs(18, 8, (0.12, 0.36, 14), late))
+    make_groove(arm, "torque", torque_pose, backside_torque_pose)
+
     # bail: in avanti sulle ginocchia, mani a terra (resta nella posa finale)
     b0 = merge(base, {"hips": {"loc": (0, 0, -0.12)}, "spine": (20, 0, 0)})
     b1 = merge({

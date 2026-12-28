@@ -63,6 +63,15 @@
       "page": 1,
       "level": 7,
       "contacts": { "back": -0.22, "front": 0.22 }
+    },
+    {
+      "id": "torque",
+      "name": "Torque",
+      "family": "groove",
+      "direction": "left",
+      "page": 1,
+      "level": 8,
+      "contacts": { "front": 0.1 }
     }
   ]
 }

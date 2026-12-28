@@ -57,7 +57,7 @@ describe("catalogo dei grind", () => {
 
   it("i livelli sono quelli dell'ADR 0016", () => {
     const levels = Object.fromEntries(loadGrindCatalog().grinds.map((g) => [g.name, g.level]));
-    expect(levels).toEqual({ Makio: 1, Soul: 2, Frontside: 3, Mizou: 4, Acid: 5, Royale: 6, Unity: 7 });
+    expect(levels).toEqual({ Makio: 1, Soul: 2, Frontside: 3, Mizou: 4, Acid: 5, Royale: 6, Unity: 7, Torque: 8 });
   });
 
   it("la famiglia soul è completa: W Makio, S Mizou, A Acid", () => {
@@ -65,8 +65,8 @@ describe("catalogo dei grind", () => {
     expect((["neutral", "up", "down", "left"] as const).map((d) => catalog.find("soul", d, 1)?.name)).toEqual(["Soul", "Makio", "Mizou", "Acid"]);
   });
 
-  it("nella famiglia groove W dà il Royale e S la Unity", () => {
+  it("la famiglia groove è completa: W Royale, S Unity, A Torque", () => {
     const catalog = loadGrindCatalog();
-    expect((["neutral", "up", "down"] as const).map((d) => catalog.find("groove", d, 1)?.name)).toEqual(["Frontside", "Royale", "Unity"]);
+    expect((["neutral", "up", "down", "left"] as const).map((d) => catalog.find("groove", d, 1)?.name)).toEqual(["Frontside", "Royale", "Unity", "Torque"]);
   });
 });

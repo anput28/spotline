@@ -343,6 +343,9 @@ const RAIL_RADIUS = 0.025; // il rail del park di prova: un tubo di 5 cm
 
 const GROOVES = new Set(loadGrindCatalog().grinds.filter((g) => g.family === "groove").map((g) => g.id));
 
+/** Dove toccano i pattini in appoggio, dal catalogo. */
+const contactsOf = (grind: string) => loadGrindCatalog().grinds.find((g) => g.id === grind)!.contacts;
+
 /** Un groove visto lungo lo spigolo, come gli altri grind: Z dove si va, X verso la sinistra della marcia. Il corpo è di traverso e va verso la sua sinistra (1) o destra (-1). */
 function alongRail(frame: Frame, travel: number): Frame {
   const turn = ([x, y, z]: readonly number[]): [number, number, number] => [-travel * z, y, travel * x];
@@ -480,7 +483,7 @@ describe.each(posesOf("makio"))("Angelo pubblicato, posizione dei piedi: $clip",
   });
 });
 
-describe.each(["makio", "mizou", "acid", "groove", "royale", "unity"].flatMap(posesOf))("Angelo pubblicato, $clip", ({ clip }) => {
+describe.each(["makio", "mizou", "acid", "groove", "royale", "unity", "torque"].flatMap(posesOf))("Angelo pubblicato, $clip", ({ clip }) => {
   it("i pattini non si toccano", { timeout: 30_000 }, () => {
     expect(skateGap(framesOf(published, clip))).toBeGreaterThan(0.02);
   });
@@ -561,9 +564,10 @@ describe.each([...GROOVES].flatMap(posesOf))("Angelo pubblicato, corpo di traver
     for (const side of [back, front]) expect(Math.sin((skateDirection(frames[0], side, obstacle) * Math.PI) / 180) * (fakie ? -1 : 1), `foot_${side}`).toBeGreaterThan(0.4);
   });
 
-  it("la parte del pattino sopra l'ostacolo, punte in frontside e talloni in backside, è più alta di quella fuori", () => {
+  it("nei pattini in appoggio la parte sopra l'ostacolo, punte in frontside e talloni in backside, è più alta di quella fuori", () => {
+    const contacts = contactsOf(grind);
     const margin = grind === "unity" ? 0 : undefined; // coricati di 45 gradi, i pattini hanno più alto il lato interno e la differenza è minore
-    for (const side of [back, front]) expectHighOverObstacle(frames[0], side, obstacle, margin);
+    for (const skate of Object.keys(contacts)) expectHighOverObstacle(frames[0], skate === "back" ? back : front, obstacle, margin);
   });
 
   it("tutte e due le braccia sono aperte in fuori, una davanti e una dietro lungo la marcia", () => {
@@ -579,7 +583,7 @@ describe.each([...GROOVES].flatMap(posesOf))("Angelo pubblicato, corpo di traver
 
 describe.each(posesOf("groove"))("Angelo pubblicato, posizione dei piedi: $clip", ({ grind, clip, obstacle, back, front, fakie }) => {
   const frames = grindFrames(grind, clip);
-  const { contacts } = loadGrindCatalog().grinds.find((g) => g.id === grind)!;
+  const contacts = contactsOf(grind);
   const chest = fakie ? -1 : 1; // 1 se il petto è verso l'ostacolo
 
   it("i pattini sono di traverso con le punte un po' in fuori, il petto verso l'ostacolo in frontside e la schiena in backside", () => {
@@ -652,7 +656,7 @@ describe.each(posesOf("royale"))("Angelo pubblicato, posizione dei piedi: $clip"
   it("i pattini sono inclinati tutti e due all'indietro: quello davanti tocca con il lato interno, quello dietro con l'esterno", () => {
     expect(contactSide(frames[0], front)).toBeLessThan(-0.01);
     expect(contactSide(frames[0], back)).toBeGreaterThan(0.01);
-    const { contacts } = loadGrindCatalog().grinds.find((g) => g.id === grind)!;
+    const contacts = contactsOf(grind);
     // le ruote vanno avanti e il gambale resta indietro: la caviglia sta dietro il punto in cui il pattino tocca lo spigolo
     for (const [side, at] of [[front, contacts.front!], [back, contacts.back!]] as const) {
       const [, height, along] = frames[0].bone(`foot_${side}`);
@@ -740,6 +744,47 @@ describe.each(posesOf("unity"))("Angelo pubblicato, posizione dei piedi: $clip",
     for (const side of [front, back]) {
       expect(contactSide(frames[0], side), `foot_${side}`).toBeGreaterThan(0.01);
       expect(Math.abs(skateEdge(frames[0], side) - 45), `foot_${side}: ${skateEdge(frames[0], side)}`).toBeLessThan(1.5);
+    }
+  });
+});
+
+describe.each(posesOf("torque"))("Angelo pubblicato, posizione dei piedi: $clip", ({ grind, clip, obstacle, back, front, fakie }) => {
+  const frames = grindFrames(grind, clip);
+  const chest = fakie ? -1 : 1; // 1 se il petto è verso l'ostacolo
+
+  it("il corpo è di traverso: petto verso l'ostacolo nel Torque, schiena nel Backside Torque", () => {
+    for (const frame of frames) expect(Math.abs(hipsToObstacle(frame, obstacle) * chest - 90)).toBeLessThan(20);
+  });
+
+  it("il pattino davanti porta il peso, coricato di 40 gradi sul bordo esterno, con il gambale verso la marcia", () => {
+    const contacts = contactsOf(grind);
+    expect(contacts.back).toBeUndefined();
+    expect(contactSide(frames[0], front)).toBeGreaterThan(0.01);
+    expect(Math.abs(skateEdge(frames[0], front) - 40)).toBeLessThan(1.5);
+    for (const frame of frames) {
+      expect(frame.bone(`foot_${front}`)[2]).toBeGreaterThan(contacts.front! + 0.05); // le ruote restano indietro
+      const setBack = contacts.front! - frame.bone("pelvis")[2]; // il bacino sta un po' dietro il punto d'appoggio
+      expect(setBack).toBeGreaterThan(0.05);
+      expect(setBack).toBeLessThan(0.15);
+    }
+  });
+
+  it("il pattino dietro è sollevato e libero, quasi parallelo all'altro", () => {
+    expect(Math.abs(skateEdge(frames[0], back) + 40)).toBeLessThan(5); // stesso verso: per l'altro piede è il bordo interno
+    for (const frame of frames) {
+      const [support, raised] = [frame.bone(`foot_${front}`), frame.bone(`foot_${back}`)];
+      expect(raised[1] - support[1]).toBeGreaterThan(0.12);
+      expect(raised[1] - support[1]).toBeLessThan(0.3);
+      expect(support[2] - raised[2]).toBeGreaterThan(0.35);
+      expect(Math.abs(skateDirection(frame, front, obstacle) - skateDirection(frame, back, obstacle))).toBeLessThan(20);
+    }
+  });
+
+  it("il corpo è alto e la gamba dietro poco raccolta (Angelo, 2026-12-28)", () => {
+    for (const frame of frames) {
+      expect(extension(frame, front)).toBeGreaterThan(0.74);
+      expect(extension(frame, front)).toBeLessThan(0.9);
+      expect(extension(frame, back)).toBeGreaterThan(0.56);
     }
   });
 });
