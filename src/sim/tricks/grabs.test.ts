@@ -4,9 +4,9 @@ import { GrabCatalog, loadGrabCatalog, validateGrabCatalog } from "./grabs";
 const mute = { id: "mute", name: "Mute", direction: "neutral" };
 
 describe("catalogo dei grab", () => {
-  it("per ora c'è solo il Mute, e ogni direzione lo dà", () => {
+  it("W dà il Japan; le direzioni ancora senza grab danno il Mute", () => {
     const catalog = loadGrabCatalog();
-    expect((["neutral", "up", "down", "left", "right", "up-left"] as const).map((d) => catalog.find(d).name)).toEqual(Array(6).fill("Mute"));
+    expect((["neutral", "up", "down", "left", "right", "up-left"] as const).map((d) => catalog.find(d).name)).toEqual(["Mute", "Japan", "Mute", "Mute", "Mute", "Mute"]);
   });
 
   it("una direzione sceglie il suo grab; quelle senza danno quello neutro", () => {

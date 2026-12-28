@@ -1,5 +1,6 @@
 {
   "grabs": [
-    { "id": "mute", "name": "Mute", "direction": "neutral" }
+    { "id": "mute", "name": "Mute", "direction": "neutral" },
+    { "id": "japan", "name": "Japan", "direction": "up" }
   ]
 }

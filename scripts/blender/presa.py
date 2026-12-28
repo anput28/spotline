@@ -15,8 +15,10 @@ HAND = "R"  # nei grab della demo prende sempre la destra
 # ossa cercate, con il limite (gradi) di quanto si allontanano dalla posa di partenza prima di costare molto
 FREE = {"shoulder": (14, 14, 14), "upper_arm": (75, 75, 75), "forearm": (70, 0, 0, 60), "hand": (35, 35, 35)}
 ELBOW = (-140.0, -14.0)  # flessione minima e massima
+TWIST = 80.0  # quanto l'avambraccio può girare su sé stesso, per parte: oltre, la manica si strizza (gradi)
 POSITION = 3.0  # quanto conta arrivare sul punto rispetto a tutto il resto
 DIRECTION = 0.05  # quanto contano le direzioni di dita e palmo
+STEP = 12.0  # di quanto può girare al massimo un osso a ogni passo del calcolo: di più, il braccio finisce avvolto su sé stesso (gradi)
 PALM_OFF = 0.024  # dal centro della mano alla superficie che preme sul pattino, polsiera compresa (m)
 # ingombri da evitare: (estremi, distanza minima dal centro del braccio), vestiti compresi ma un po' schiacciati (m)
 BODY = (("thigh", 0.150), ("calf", 0.125), ("torso", 0.215))
@@ -128,8 +130,9 @@ def grip(arm, pose, skate, point, bone_rotations, guess=None, *, fingers, palm_t
         r = m.to_3x3()
         bend = x[names.index(("forearm", 0))]
         beyond = max(0.0, bend - ELBOW[1], ELBOW[0] - bend)
+        wrung = max(0.0, abs(x[names.index(("forearm", 3))]) - TWIST)
         return np.concatenate([position * np.array(m @ contact - target), DIRECTION * np.array(r @ finger_axis - along), DIRECTION * np.array(r @ palm - inward),
-                               0.006 * (x - start) / limits, [0.01 * beyond], np.array(hits)])
+                               0.006 * (x - start) / limits, [0.01 * beyond, 0.01 * wrung], np.array(hits)])
 
     if guess is None:
         elbow = names.index(("forearm", 0))
@@ -151,7 +154,8 @@ def solve(errors, x):
     for _ in range(60):
         jacobian = np.stack([(errors(x + step) - e) / 0.5 for step in np.eye(len(x)) * 0.5], axis=1)
         normal = jacobian.T @ jacobian
-        new = x - np.linalg.solve(normal + damping * np.diag(np.diag(normal) + 1e-9), jacobian.T @ e)
+        move = np.linalg.solve(normal + damping * np.diag(np.diag(normal) + 1e-9), jacobian.T @ e)
+        new = x - move * min(1.0, STEP / np.abs(move).max())
         tried = errors(new)
         if tried @ tried < e @ e:
             done = e @ e - tried @ tried < 1e-10

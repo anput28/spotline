@@ -8,6 +8,8 @@ type Side = "l" | "r";
 export interface Frame {
   /** Posizione di un osso (m). */
   bone(name: string): Vec3;
+  /** Rotazione di un osso rispetto al suo genitore (quaternione); l'osso è lungo il suo asse Y. */
+  rotation(name: string): Quat;
   /** Dove punta il viso, come direzione. */
   gaze(): Vec3;
   /** Il punto più basso di un pattino (m). */
@@ -61,8 +63,10 @@ function sampleFrames(doc: Document, clip: string): Frame[] {
       else if (channel.getTargetPath() === "scale") node.setScale(value as Vec3);
     }
     const matrices = new Map(joints.map((joint) => [joint.getName(), joint.getWorldMatrix()]));
+    const rotations = new Map(joints.map((joint) => [joint.getName(), joint.getRotation()]));
     return {
       bone: (name) => transform(matrices.get(name)!, [0, 0, 0]),
+      rotation: (name) => rotations.get(name)!,
       gaze: () => {
         // a riposo il viso guarda avanti (Z)
         const [from, to] = [[0, 0, 0], [0, 0, 1]].map((p) => transform(matrices.get("head")!, transform(headInverse, p as Vec3)));
@@ -93,6 +97,15 @@ export function shoulderTwist(frame: Frame): number {
   const shoulders = heading(frame.bone("upperarm_l"), frame.bone("upperarm_r"));
   const hips = heading(frame.bone("thigh_l"), frame.bone("thigh_r"));
   return ((shoulders - hips) * 180) / Math.PI;
+}
+
+/** Quanto un osso gira sul suo asse tra due pose (gradi, da -180 a 180). */
+export function boneTwist(from: Frame, to: Frame, bone: string): number {
+  const [[ax, ay, az, aw], [bx, by, bz, bw]] = [from.rotation(bone), to.rotation(bone)];
+  // componenti Y e W di from⁻¹ · to
+  const [y, w] = [aw * by - ay * bw + ax * bz - az * bx, aw * bw + ax * bx + ay * by + az * bz];
+  const angle = (2 * Math.atan2(y, w) * 180) / Math.PI;
+  return angle > 180 ? angle - 360 : angle < -180 ? angle + 360 : angle;
 }
 
 /** Lo sguardo in gradi: quanto è girato a sinistra (180 = all'indietro) e quanto punta in alto. */

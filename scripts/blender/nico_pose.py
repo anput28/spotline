@@ -10,7 +10,7 @@ pattini (foot_ik) sono le caviglie di uno scheletro di riferimento con le cavigl
 import math
 
 import bpy
-from mathutils import Euler, Quaternion, Vector
+from mathutils import Euler, Matrix, Quaternion, Vector
 
 import presa
 
@@ -94,6 +94,16 @@ def feet(lx, ly, rx_, ry_, lyaw=6, ryaw=-6, lz=0.17, rz=0.17, lrot=None, rrot=No
 
 def to_quat(rx, ry, rz):
     return Euler((math.radians(rx), math.radians(ry), math.radians(rz)), "XYZ").to_quaternion()
+
+
+def skate_turn(toe, sole):
+    """Rotazione (pitch, rollio, imbardata) di un pattino con la punta verso `toe` e le ruote verso `sole`, corrette perché siano perpendicolari."""
+    down = V(sole).normalized()
+    ahead = V(toe)
+    ahead = (ahead - down * ahead.dot(down)).normalized()
+    left = ahead.cross(down)
+    turn = Matrix((left, -ahead, -down)).transposed()  # colonne: dove finiscono X, Y e Z
+    return tuple(math.degrees(a) for a in turn.to_euler("XYZ"))
 
 
 def planted(arm, side, rot, contact, target):
@@ -874,6 +884,18 @@ def build_animations(arm):
     make_grab(arm, "mute", mute_pose, {"skate": "L", "point": (0, -0.095, 0.212), "fingers": (1, 0, -0.2), "palm_to": (0, -0.1, -1)},
               lambda pose: add(pose, {"hips": {"rot": (-3, -2, 2)}, "spine": (-2, -2, 16), "chest": (-2, -2, 14), "upper_arm.L": (0, 44, 0),
                                   "knee.L": (0, 0, -2), "knee.R": (0, 0, 1)}))
+
+    # japan (Angelo, 2026-12-28; Book of Grinds): ginocchia avanti e stinchi in orizzontale, verso destra e un po' indietro, così i pattini, paralleli,
+    # stanno sotto il corpo. Il ginocchio destro è appoggiato sul pattino sinistro, il pattino destro va oltre la spalla. La mano destra lo
+    # prende sui lacci, da fuori; il braccio sinistro è aperto di lato
+    def japan_pose(b):
+        skates = skate_turn((-0.11, -0.62, -0.77), (-0.85, 0.46, -0.25))
+        return merge(grab_body(b, (0, 0, -0.10, 14, -6, 5), (5, -23, -2), (8, -16, -2)), free_arm(b, 4, -16, -4, -22),
+                     {"shoulder.L": (0, -4, 0), "shoulder.R": (0, 18, 0), "upper_arm.R": (-40, 10, 0), "forearm.R": (-30, 0, 0), "hand.R": (0, 0, 0),
+                      "knee.L": (0, 0, 0), "knee.R": (0, 0, -4)},
+                     feet(-0.056, -0.13, -0.385, -0.131, lz=0.605, rz=0.518, lrot=skates, rrot=skates))
+    make_grab(arm, "japan", japan_pose, {"skate": "R", "point": (0, -0.097, 0.213), "fingers": (-1, 0, -0.2), "palm_to": (0, -0.1, -1)},
+              lambda pose: add(pose, {"spine": (-2, -8, 0), "chest": (4, -5, 0), "upper_arm.L": (0, 40, 0)}))
 
     # bail: in avanti sulle ginocchia, mani a terra (resta nella posa finale)
     b0 = merge(base, {"hips": {"loc": (0, 0, -0.12)}, "spine": (20, 0, 0)})
