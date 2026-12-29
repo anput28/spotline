@@ -450,8 +450,8 @@ describe("Angelo pubblicato, safety come lo vuole Angelo (2026-12-29)", () => {
   });
 });
 
-describe.each(["method", "method_fakie"])("Angelo pubblicato, %s (Book of Grinds; Angelo, 2026-12-28)", (clip) => {
-  const frames = framesOf(published, clip);
+describe("Angelo pubblicato, method come lo vuole Angelo (2026-12-29)", () => {
+  const frames = framesOf(published, "method" as ClipName);
 
   it("la schiena è quasi dritta: né curva all'indietro né piegata per arrivare al pattino", () => {
     for (const [i, frame] of frames.entries()) {
@@ -466,7 +466,7 @@ describe.each(["method", "method_fakie"])("Angelo pubblicato, %s (Book of Grinds
       const [hip, knee, ankle] = ["thigh", "calf", "foot"].map((bone) => frame.bone(`${bone}_${s}`));
       expect(degrees(from(hip, knee), [0, -1, 0]), `${s}, fotogramma ${i}`).toBeLessThan(25);
       expect(slope(knee, ankle), `${s}, fotogramma ${i}`).toBeGreaterThan(25);
-      const behind = frame.bone("pelvis")[2] - ankle[2]; // dal bacino: in fakie le anche girano
+      const behind = frame.bone("pelvis")[2] - ankle[2];
       expect(behind, `${s}, fotogramma ${i}`).toBeGreaterThan(0.12);
       expect(behind, `${s}, fotogramma ${i}`).toBeLessThan(0.3); // nel primo foglio, bocciato, circa 0,36
     }

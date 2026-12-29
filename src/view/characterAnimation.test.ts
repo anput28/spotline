@@ -73,9 +73,9 @@ describe("animazioni del personaggio", () => {
       expect(CLIPS).toEqual(expect.arrayContaining([id, inFakie]));
     });
 
-    it("il Safety ha una posa sola, la stessa in avanti e in fakie (Angelo, 2026-12-29)", () => {
-      expect(chooseClips({ ...air, grab: "safety", fakie: true }).weights).toEqual({ safety: 1 });
-      expect(CLIPS.filter((clip) => clip.startsWith("safety"))).toEqual(["safety"]);
+    it.each(["safety", "method"])("%s: una posa sola, la stessa in avanti e in fakie (Angelo, 2026-12-29)", (grab) => {
+      expect(chooseClips({ ...air, grab, fakie: true }).weights).toEqual({ [grab]: 1 });
+      expect(CLIPS.filter((clip) => clip.startsWith(grab))).toEqual([grab]);
     });
 
     it("quando la presa conta, la mano è quasi arrivata: la posa si vede per intero", () => {

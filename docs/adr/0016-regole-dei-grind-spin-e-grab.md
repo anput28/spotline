@@ -142,7 +142,7 @@ Ogni grind ha un **livello di difficoltà** diverso nel catalogo. Più è alto, 
 
 ### Pose
 
-- Ogni trick, tranne il Safety (Angelo, 2026-12-29: una posa sola, il nome resta "Fakie Safety"), ha anche la versione in fakie e quella con l'ostacolo dall'altro lato, dove servono.
+- Ogni trick, tranne il Safety e il Method (Angelo, 2026-12-29: una posa sola, i nomi restano "Fakie Safety" e "Fakie Method"), ha anche la versione in fakie e quella con l'ostacolo dall'altro lato, dove servono.
 - Prima di animare, Angelo approva un foglio con la posa da più lati e una descrizione a parole dei piedi. Può fornire lui la descrizione, che si chiede all'inizio del ticket: Book of Grinds mostra Royale, Unity e Torque solo in foto, e per i grab manca una fonte che dica quale mano prende quale pattino.
 - **In volo le punte dei pattini sono sempre inclinate verso il basso**, in tutti i trick (Angelo, 2026-12-28). Nel salto semplice e negli spin sono in giù di 50° (ticket #28; scelti da Angelo tra 20°, 35° e 50°), nel Mute di circa 55°, nel Japan di circa 50°, nel Safety di circa 35° (Angelo, 2026-12-29), nel Method di circa 50°, verso il basso e indietro. A terra i pattini tornano piatti.
 

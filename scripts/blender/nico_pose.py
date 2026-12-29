@@ -908,16 +908,13 @@ def build_animations(arm):
 
     # method (Book of Grinds; Angelo, 2026-12-28): schiena dritta, cosce quasi verticali e stinchi piegati indietro e in su, così i pattini, paralleli,
     # stanno dietro il corpo ma vicini. La mano destra scende dietro e tiene il fianco esterno del pattino destro; il braccio sinistro è in alto.
-    # In fakie il bacino gira a destra: con le spalle girate a sinistra la mano non arriverebbe dietro.
-    # I pattini lo seguono di 8 gradi: di più, il braccio tira la felpa sul petto; di meno, i jeans bucano l'orlo
+    # La posa è una sola, anche in fakie: con le spalle girate la mano dietro torcerebbe troppo il busto (Angelo, 2026-12-29)
     def method_pose(b):
         return merge(grab_body(b, (0, -0.02, -0.09, -2, -5, 0), (-3, -5, -4), (-3, -5, -8)), free_arm(b, -4, -60, -8, -20),
                      {"shoulder.R": (0, -8, 0), "upper_arm.R": (40, -20, 0), "forearm.R": (-20, 0, 0), "hand.R": (0, 0, 0),
                       "knee.L": (0, 0, -8), "knee.R": (0, 0, 8)},
                      feet(0.085, 0.21, -0.105, 0.21, lz=0.74, rz=0.74, lrot=(130, 0, 0), rrot=(130, 0, 0)))
-    make_grab(arm, "method", method_pose, {"skate": "R", "point": (0.056, -0.050, 0.110), "fingers": (-0.2, -0.7, 0.65), "palm_to": (-1, 0, 0)},
-              lambda pose: merge(add(pose, {"hips": {"rot": (0, 0, -46)}}),
-                                 feet(0.116, 0.196, -0.072, 0.222, lz=0.74, rz=0.74, lrot=(130, 0, -8), rrot=(130, 0, -8))))
+    make_grab(arm, "method", method_pose, {"skate": "R", "point": (0.056, -0.050, 0.110), "fingers": (-0.2, -0.7, 0.65), "palm_to": (-1, 0, 0)})
 
     # bail: in avanti sulle ginocchia, mani a terra (resta nella posa finale)
     b0 = merge(base, {"hips": {"loc": (0, 0, -0.12)}, "spine": (20, 0, 0)})
