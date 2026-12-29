@@ -5,6 +5,8 @@ export interface GrabDefinition {
   readonly id: string;
   readonly name: string;
   readonly direction: Direction;
+  /** Il grab ha una posa sola, usata anche in fakie; senza, ne ha una per verso. */
+  readonly samePoseInFakie?: boolean;
 }
 
 /** Controlla i record del catalogo: campi, direzioni ammesse, id e direzioni duplicate, e che ci sia il grab neutro. */
@@ -23,6 +25,7 @@ export function validateGrabCatalog(value: unknown): string[] {
     if (!DIRECTIONS.includes(g.direction as Direction)) errors.push(`${path}.direction: atteso ${DIRECTIONS.join(" | ")}`);
     else if (directions.has(g.direction)) errors.push(`${path}.direction: ${String(g.direction)} già usata`);
     directions.add(g.direction);
+    if (g.samePoseInFakie !== undefined && typeof g.samePoseInFakie !== "boolean") errors.push(`${path}.samePoseInFakie: atteso true o false`);
   });
   if (!directions.has("neutral")) errors.push("grabs: manca quello neutro, usato dalle direzioni senza trick");
   return errors;

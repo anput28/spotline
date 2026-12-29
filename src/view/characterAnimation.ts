@@ -75,13 +75,15 @@ export function grindClip(grind: string, obstacle: Side, fakie: boolean): ClipNa
 export const GRIND_CLIPS: readonly ClipName[] = loadGrindCatalog().grinds.flatMap(({ id }) =>
   [false, true].flatMap((fakie) => (["right", "left"] as const).map((obstacle) => grindClip(id, obstacle, fakie))));
 
-/** La posa di un grab, in avanti o in fakie. Non c'è allo specchio: la mano è sempre la destra. */
+const SAME_POSE_IN_FAKIE: ReadonlySet<string> = new Set(loadGrabCatalog().grabs.filter((g) => g.samePoseInFakie).map((g) => g.id));
+
+/** La posa di un grab, in avanti o in fakie: alcuni ne hanno una sola. Non c'è allo specchio: la mano è sempre la destra. */
 export function grabClip(grab: string, fakie: boolean): ClipName {
-  return `${grab}${fakie ? "_fakie" : ""}` as GrabClip;
+  return `${grab}${fakie && !SAME_POSE_IN_FAKIE.has(grab) ? "_fakie" : ""}` as GrabClip;
 }
 
 /** Le pose di tutti i grab del catalogo. */
-export const GRAB_CLIPS: readonly ClipName[] = loadGrabCatalog().grabs.flatMap(({ id }) => [grabClip(id, false), grabClip(id, true)]);
+export const GRAB_CLIPS: readonly ClipName[] = [...new Set(loadGrabCatalog().grabs.flatMap(({ id }) => [grabClip(id, false), grabClip(id, true)]))];
 
 export const CLIPS: readonly ClipName[] = [...BASE_CLIPS, ...GRIND_CLIPS, ...GRAB_CLIPS];
 

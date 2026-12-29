@@ -65,11 +65,17 @@ describe("animazioni del personaggio", () => {
   describe("grab", () => {
     const air = { ...base, state: "airborne", sinceJump: 0.4, grab: "mute" } as const;
 
-    it.each(loadGrabCatalog().grabs)("$id: in volo la sua posa, anche ruotando, in avanti e in fakie", ({ id }) => {
+    it.each(loadGrabCatalog().grabs)("$id: in volo la sua posa, anche ruotando, in avanti e in fakie", ({ id, samePoseInFakie }) => {
+      const inFakie = samePoseInFakie ? id : `${id}_fakie`;
       expect(chooseClips({ ...air, grab: id }).weights).toEqual({ [id]: 1 });
       expect(chooseClips({ ...air, grab: id, spinRate: 9 }).weights).toEqual({ [id]: 1 });
-      expect(chooseClips({ ...air, grab: id, fakie: true }).weights).toEqual({ [`${id}_fakie`]: 1 });
-      expect(CLIPS).toEqual(expect.arrayContaining([id, `${id}_fakie`]));
+      expect(chooseClips({ ...air, grab: id, fakie: true }).weights).toEqual({ [inFakie]: 1 });
+      expect(CLIPS).toEqual(expect.arrayContaining([id, inFakie]));
+    });
+
+    it("il Safety ha una posa sola, la stessa in avanti e in fakie (Angelo, 2026-12-29)", () => {
+      expect(chooseClips({ ...air, grab: "safety", fakie: true }).weights).toEqual({ safety: 1 });
+      expect(CLIPS.filter((clip) => clip.startsWith("safety"))).toEqual(["safety"]);
     });
 
     it("quando la presa conta, la mano è quasi arrivata: la posa si vede per intero", () => {

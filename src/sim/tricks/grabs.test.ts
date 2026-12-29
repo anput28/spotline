@@ -20,6 +20,8 @@ describe("catalogo dei grab", () => {
     expect(validateGrabCatalog({ grabs: [mute, { ...mute, direction: "up" }] })).toEqual([expect.stringContaining("grabs[1].id")]);
     expect(validateGrabCatalog({ grabs: [mute, { ...mute, id: "japan" }] })).toEqual([expect.stringContaining("grabs[1].direction")]);
     expect(validateGrabCatalog({ grabs: [mute, { id: "japan", name: "", direction: "su" }] })).toHaveLength(2);
+    expect(validateGrabCatalog({ grabs: [{ ...mute, samePoseInFakie: true }] })).toEqual([]);
+    expect(validateGrabCatalog({ grabs: [{ ...mute, samePoseInFakie: "sì" }] })).toEqual([expect.stringContaining("grabs[0].samePoseInFakie")]);
     expect(validateGrabCatalog({ grabs: [{ ...mute, direction: "up" }] })).toEqual([expect.stringContaining("neutro")]);
   });
 });

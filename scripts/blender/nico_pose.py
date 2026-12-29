@@ -422,7 +422,7 @@ def make_action(arm, name, keys, period=0, flow=False, shoulders=None, gaze=None
 
 
 GRIND_VARIANTS = ("", "_mirror", "_fakie", "_mirror_fakie")  # le pose di ogni grind, dopo il suo id
-GRAB_VARIANTS = ("", "_fakie")  # quelle di ogni grab
+GRAB_VARIANTS = ("", "_fakie")  # quelle di un grab; con `samePoseInFakie` in grabs.json solo la prima
 
 
 GRIND_PERIOD = 80  # durata del ciclo (fotogrammi)
@@ -463,16 +463,18 @@ def make_groove(arm, name, front, back):
 GRAB_PERIOD = 40  # durata del ciclo (fotogrammi)
 
 
-def make_grab(arm, name, pose, grab, fakie=lambda pose: pose):
-    """Le due pose di un grab (grabClip in src/view/characterAnimation.ts). `pose(b)`: b è il corpo che si muove appena, da -1 a 1.
+def make_grab(arm, name, pose, grab, fakie=None):
+    """Le pose di un grab (grabClip in src/view/characterAnimation.ts). `pose(b)`: b è il corpo che si muove appena, da -1 a 1.
 
-    `grab`: il pattino, il punto e la direzione della presa. `fakie(pose)`: la stessa posa adattata al busto girato oltre la spalla sinistra.
+    `grab`: il pattino, il punto e la direzione della presa. `fakie(pose)`: la stessa posa adattata al busto girato oltre la spalla sinistra;
+    senza, il grab ha una posa sola, usata anche in fakie (`samePoseInFakie` in grabs.json).
     Lo specchio non serve: la mano è sempre la destra, da qualunque parte si ruoti.
     """
     phases = [(f, math.sin(2 * math.pi * f / GRAB_PERIOD)) for f in range(0, GRAB_PERIOD, 5)]
     make_action(arm, name, [(f, pose(b)) for f, b in phases], GRAB_PERIOD, flow=True, gaze=GRAB_GAZE, grab=grab)
-    make_action(arm, f"{name}_fakie", [(f, fakie(pose(b))) for f, b in phases], GRAB_PERIOD, flow=True, shoulders=FAKIE_SHOULDERS,
-                gaze=FAKIE_GAZE, grab=grab)
+    if fakie is not None:
+        make_action(arm, f"{name}_fakie", [(f, fakie(pose(b))) for f, b in phases], GRAB_PERIOD, flow=True, shoulders=FAKIE_SHOULDERS,
+                    gaze=FAKIE_GAZE, grab=grab)
 
 
 def build_animations(arm):
@@ -881,20 +883,16 @@ def build_animations(arm):
                      {"shoulder.R": (0, 8, 0), "upper_arm.R": (0, -40, 0), "forearm.R": (-50, 0, 0), "hand.R": (0, 0, 0),
                       "knee.L": (0, 0, 0), "knee.R": (0, 0, 21)},
                      feet(-0.10, -0.09, -0.24, -0.06, lz=0.655, rz=0.665, lrot=(58, 12, 0), rrot=(58, 12, 0)))
+    make_grab(arm, "mute", mute_pose, {"skate": "L", "point": (0, -0.095, 0.212), "fingers": (1, 0, -0.2), "palm_to": (0, -0.1, -1)},
+              lambda pose: add(pose, {"hips": {"rot": (-3, -2, 2)}, "spine": (-2, -2, 16), "chest": (-2, -2, 14), "upper_arm.L": (0, 44, 0),
+                                  "knee.L": (0, 0, -2), "knee.R": (0, 0, 1)}))
 
-    def mute_fakie(pose):
-        return add(pose, {"hips": {"rot": (-3, -2, 2)}, "spine": (-2, -2, 16), "chest": (-2, -2, 14), "upper_arm.L": (0, 44, 0),
-                          "knee.L": (0, 0, -2), "knee.R": (0, 0, 1)})
-    make_grab(arm, "mute", mute_pose, {"skate": "L", "point": (0, -0.095, 0.212), "fingers": (1, 0, -0.2), "palm_to": (0, -0.1, -1)}, mute_fakie)
-
-    # safety (Angelo, 2026-12-28 e 29): busto e braccio sinistro del Mute, ma con le ginocchia più vicine al petto e i pattini meno inclinati.
-    # La mano destra tiene la soul plate del pattino destro, da fuori: il palmo sul bordo dell'ala, sotto la caviglia, e le dita chiuse
-    # sotto. In fakie la spalla destra è girata in avanti: il busto pende un po' di più verso il pattino, altrimenti il braccio non ci
-    # arriva, e il sinistro scende per restare all'altezza della testa
+    # safety (Angelo, 2026-12-29; Book of Grinds, vista "Right"): busto e braccio sinistro del Mute, ma con le ginocchia più vicine al petto e
+    # meno piegate, così i pattini, meno inclinati, stanno più avanti. La mano destra tiene la soul plate del pattino destro, da fuori: il
+    # palmo sul bordo dell'ala, sotto la caviglia, e le dita chiuse sotto. La posa è una sola, anche in fakie
     def safety_pose(b):
-        return merge(mute_pose(b), feet(-0.10, -0.12, -0.24, -0.09, lz=0.715, rz=0.725, lrot=(40, 12, 0), rrot=(40, 12, 0)))
-    make_grab(arm, "safety", safety_pose, {"skate": "R", "point": (0.066, 0.01, 0.052), "fingers": (-0.3, -0.3, -1), "palm_to": (-1, 0, -0.3)},
-              lambda pose: add(mute_fakie(pose), {"spine": (-4, -5, 0), "chest": (-4, -5, 0), "upper_arm.L": (0, 11, 0)}))
+        return merge(mute_pose(b), feet(-0.10, -0.25, -0.24, -0.22, lz=0.64, rz=0.65, lrot=(35, 12, 0), rrot=(35, 12, 0)))
+    make_grab(arm, "safety", safety_pose, {"skate": "R", "point": (0.066, 0.01, 0.052), "fingers": (-0.3, -0.3, -1), "palm_to": (-1, 0, -0.3)})
 
     # japan (Angelo, 2026-12-29; Book of Grinds): ginocchia avanti, ben piegate, e stinchi in orizzontale, verso destra e indietro, così i pattini, paralleli,
     # stanno sotto il corpo. Il ginocchio destro è appoggiato sul pattino sinistro, il pattino destro va oltre la spalla. La mano destra lo
