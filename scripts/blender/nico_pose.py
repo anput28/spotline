@@ -881,9 +881,17 @@ def build_animations(arm):
                      {"shoulder.R": (0, 8, 0), "upper_arm.R": (0, -40, 0), "forearm.R": (-50, 0, 0), "hand.R": (0, 0, 0),
                       "knee.L": (0, 0, 0), "knee.R": (0, 0, 21)},
                      feet(-0.10, -0.09, -0.24, -0.06, lz=0.655, rz=0.665, lrot=(58, 12, 0), rrot=(58, 12, 0)))
-    make_grab(arm, "mute", mute_pose, {"skate": "L", "point": (0, -0.095, 0.212), "fingers": (1, 0, -0.2), "palm_to": (0, -0.1, -1)},
-              lambda pose: add(pose, {"hips": {"rot": (-3, -2, 2)}, "spine": (-2, -2, 16), "chest": (-2, -2, 14), "upper_arm.L": (0, 44, 0),
-                                  "knee.L": (0, 0, -2), "knee.R": (0, 0, 1)}))
+
+    def mute_fakie(pose):
+        return add(pose, {"hips": {"rot": (-3, -2, 2)}, "spine": (-2, -2, 16), "chest": (-2, -2, 14), "upper_arm.L": (0, 44, 0),
+                          "knee.L": (0, 0, -2), "knee.R": (0, 0, 1)})
+    make_grab(arm, "mute", mute_pose, {"skate": "L", "point": (0, -0.095, 0.212), "fingers": (1, 0, -0.2), "palm_to": (0, -0.1, -1)}, mute_fakie)
+
+    # safety (Angelo, 2026-12-28): il corpo è quello del Mute, ma la mano destra tiene la soul plate del pattino destro, da fuori: il palmo
+    # sul bordo dell'ala, sotto la caviglia, e le dita chiuse sotto. In fakie la spalla destra è girata in avanti: il busto pende un po' di
+    # più verso il pattino, altrimenti il braccio non ci arriva, e il sinistro scende per restare all'altezza della testa
+    make_grab(arm, "safety", mute_pose, {"skate": "R", "point": (0.066, 0.01, 0.052), "fingers": (-0.3, -0.3, -1), "palm_to": (-1, 0, -0.3)},
+              lambda pose: add(mute_fakie(pose), {"spine": (-6, -8, 0), "chest": (-6, -8, 0), "upper_arm.L": (0, 18, 0)}))
 
     # japan (Angelo, 2026-12-29; Book of Grinds): ginocchia avanti, ben piegate, e stinchi in orizzontale, verso destra e indietro, così i pattini, paralleli,
     # stanno sotto il corpo. Il ginocchio destro è appoggiato sul pattino sinistro, il pattino destro va oltre la spalla. La mano destra lo

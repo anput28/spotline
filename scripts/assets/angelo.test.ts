@@ -221,6 +221,21 @@ function toesDown(frame: Frame, side: "l" | "r"): number {
   return (Math.asin((heel[1] - toe[1]) / distance(heel, toe)) * 180) / Math.PI;
 }
 
+/** Dov'è un osso rispetto a un pattino (m): verso l'esterno e verso la punta dalla caviglia, e in alto dal fondo delle ruote. */
+function onSkate(frame: Frame, side: "l" | "r", bone: string): { across: number; along: number; height: number } {
+  const [heel, toe] = frame.skateSurface(side, wheelEnds[side]);
+  const ankle = frame.bone(`foot_${side}`);
+  const dot = (a: ArrayLike<number>, b: ArrayLike<number>) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const unit = (a: number[]) => a.map((x) => x / Math.hypot(...a));
+  const forward = unit(from(heel, toe));
+  const lift = from(heel, ankle);
+  const up = unit(lift.map((x, i) => x - dot(lift, forward) * forward[i]));
+  const outward = [forward[1] * up[2] - forward[2] * up[1], forward[2] * up[0] - forward[0] * up[2], forward[0] * up[1] - forward[1] * up[0]]
+    .map((x) => (side === "r" ? x : -x));
+  const point = frame.bone(bone);
+  return { across: dot(from(ankle, point), outward), along: dot(from(ankle, point), forward), height: dot(from(heel, point), up) };
+}
+
 describe("Angelo pubblicato, punte dei pattini in volo (Angelo, 2026-12-28)", () => {
   const flying: ClipName[] = ["air", "air_fakie", "spin_rotate", "spin_rotate_fakie", "spin_rotate_mirror", "spin_rotate_mirror_fakie", ...GRAB_CLIPS];
 
@@ -306,7 +321,7 @@ describe("Angelo pubblicato, spin", () => {
 });
 
 /** Il pattino che prende la mano destra (Angelo, 2026-12-28): un grab nuovo va aggiunto qui. */
-const GRABBED: Record<string, "l" | "r"> = { mute: "l", japan: "r" };
+const GRABBED: Record<string, "l" | "r"> = { mute: "l", japan: "r", safety: "r" };
 
 describe.each(loadGrabCatalog().grabs.flatMap(({ id }) => [false, true].map((fakie) => ({ grab: id, clip: grabClip(id, fakie), fakie }))))("Angelo pubblicato, $clip", ({ grab, clip, fakie }) => {
   const frames = framesOf(published, clip);
@@ -384,6 +399,52 @@ describe.each(["mute", "mute_fakie"])("Angelo pubblicato, %s come lo vuole Angel
       expect(frame.bone("middle_01_r")[1]).toBeGreaterThan(frame.bone("ball_l")[1] + 0.03);
       expect(frame.bone("hand_l")[1]).toBeGreaterThan(frame.bone("upperarm_l")[1]);
       expect(frame.bone("hand_l")[1]).toBeLessThan(frame.bone("head")[1] + 0.2);
+    }
+  });
+});
+
+describe.each([false, true])("Angelo pubblicato, safety (in fakie: %s) come lo vuole Angelo (2026-12-28)", (fakie) => {
+  const frames = framesOf(published, grabClip("safety", fakie));
+  const mute = framesOf(published, grabClip("mute", fakie));
+
+  const likeMute = (bones: string[]) => {
+    expect(frames).toHaveLength(mute.length);
+    for (const [i, frame] of frames.entries()) for (const bone of bones) expect(distance(frame.bone(bone), mute[i].bone(bone)), `${bone}, fotogramma ${i}`).toBeLessThan(0.01);
+  };
+
+  it("bacino, gambe e pattini sono quelli del Mute", () => {
+    likeMute(["pelvis", ...["l", "r"].flatMap((s) => [`thigh_${s}`, `calf_${s}`, `foot_${s}`, `ball_${s}`])]);
+  });
+
+  it.skipIf(fakie)("busto, testa e braccio sinistro sono quelli del Mute", () => {
+    likeMute(["neck_01", "head", "upperarm_l", "lowerarm_l", "hand_l"]);
+  });
+
+  it.runIf(fakie)("in fakie il busto pende verso il pattino destro, al massimo 20 gradi più che nel Mute, e la mano sinistra resta all'altezza della testa", () => {
+    for (const [i, frame] of frames.entries()) {
+      const [leaning, before] = [frame, mute[i]].map((f) => from(f.bone("pelvis"), f.bone("neck_01")));
+      expect(degrees(leaning, before), `fotogramma ${i}`).toBeLessThan(20);
+      expect(leaning[0], `fotogramma ${i}`).toBeLessThan(before[0]); // la destra del corpo è -X
+      const aboveHead = frame.bone("hand_l")[1] - frame.bone("head")[1]; // nel Mute in fakie sta 4-12 cm sopra l'osso della testa, cioè la sua base
+      expect(aboveHead, `fotogramma ${i}`).toBeGreaterThan(0);
+      expect(aboveHead, `fotogramma ${i}`).toBeLessThan(0.15);
+    }
+  });
+
+  it("la mano destra tiene la soul plate da fuori, con le dita chiuse sotto", () => {
+    for (const [i, frame] of frames.entries()) {
+      const { across, height, along } = onSkate(frame, "r", "middle_01_r");
+      // la soul plate sporge all'esterno attorno alla caviglia, con il fondo circa 6 cm sopra quello delle ruote
+      expect(across, `fotogramma ${i}`).toBeGreaterThan(0.05);
+      expect(height, `fotogramma ${i}`).toBeGreaterThan(0.04);
+      expect(height, `fotogramma ${i}`).toBeLessThan(0.08);
+      expect(Math.abs(along), `fotogramma ${i}`).toBeLessThan(0.08);
+      expect(onSkate(frame, "r", "hand_r").height, `fotogramma ${i}`).toBeGreaterThan(height + 0.04);
+      for (const finger of ["index", "middle", "ring", "pinky"]) {
+        const tip = onSkate(frame, "r", `${finger}_03_r`);
+        expect(tip.height, `${finger}, fotogramma ${i}`).toBeLessThan(0.056);
+        expect(tip.across, `${finger}, fotogramma ${i}`).toBeLessThan(across);
+      }
     }
   });
 });
@@ -474,13 +535,7 @@ describe.each(["japan", "japan_fakie"])("Angelo pubblicato, %s come lo vuole Ang
   });
 
   it("la mano destra arriva dall'esterno del pattino", () => {
-    for (const frame of frames) {
-      const [heel, toe] = frame.skateSurface("r", wheelEnds.r);
-      const [t, up] = [from(heel, toe), from(heel, frame.bone("foot_r"))];
-      const outward = [t[1] * up[2] - t[2] * up[1], t[2] * up[0] - t[0] * up[2], t[0] * up[1] - t[1] * up[0]];
-      const wrist = from(frame.bone("foot_r"), frame.bone("hand_r"));
-      expect(wrist.reduce((sum, x, i) => sum + x * outward[i], 0) / Math.hypot(...outward)).toBeGreaterThan(0.05);
-    }
+    for (const frame of frames) expect(onSkate(frame, "r", "hand_r").across).toBeGreaterThan(0.05);
   });
 
   it("il braccio sinistro è aperto di lato, poco sopra la spalla", () => {
