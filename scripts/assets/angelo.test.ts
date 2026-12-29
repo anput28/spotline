@@ -240,7 +240,7 @@ describe("Angelo pubblicato, punte dei pattini in volo (Angelo, 2026-12-28)", ()
   const flying: ClipName[] = ["air", "air_fakie", "spin_rotate", "spin_rotate_fakie", "spin_rotate_mirror", "spin_rotate_mirror_fakie", ...GRAB_CLIPS];
 
   it.each(flying)("%s: sempre ben in basso", (clip) => {
-    for (const frame of framesOf(published, clip)) for (const side of ["l", "r"] as const) expect(toesDown(frame, side), side).toBeGreaterThan(45);
+    for (const frame of framesOf(published, clip)) for (const side of ["l", "r"] as const) expect(toesDown(frame, side), side).toBeGreaterThan(clip.startsWith("safety") ? 35 : 45); // nel Safety meno (Angelo, 2026-12-29)
   });
 
   it.each<ClipName>(["jump_takeoff", "jump_takeoff_fakie"])("%s: le punte scendono soltanto, fino all'inclinazione del volo", (clip) => {
@@ -403,7 +403,7 @@ describe.each(["mute", "mute_fakie"])("Angelo pubblicato, %s come lo vuole Angel
   });
 });
 
-describe.each([false, true])("Angelo pubblicato, safety (in fakie: %s) come lo vuole Angelo (2026-12-28)", (fakie) => {
+describe.each([false, true])("Angelo pubblicato, safety (in fakie: %s) come lo vuole Angelo (2026-12-29)", (fakie) => {
   const frames = framesOf(published, grabClip("safety", fakie));
   const mute = framesOf(published, grabClip("mute", fakie));
 
@@ -412,18 +412,32 @@ describe.each([false, true])("Angelo pubblicato, safety (in fakie: %s) come lo v
     for (const [i, frame] of frames.entries()) for (const bone of bones) expect(distance(frame.bone(bone), mute[i].bone(bone)), `${bone}, fotogramma ${i}`).toBeLessThan(0.01);
   };
 
-  it("bacino, gambe e pattini sono quelli del Mute", () => {
-    likeMute(["pelvis", ...["l", "r"].flatMap((s) => [`thigh_${s}`, `calf_${s}`, `foot_${s}`, `ball_${s}`])]);
+  it("il bacino è quello del Mute, ma le ginocchia sono un po' più vicine al petto", () => {
+    likeMute(["pelvis"]);
+    for (const [i, frame] of frames.entries()) for (const s of ["l", "r"]) {
+      const raised = frame.bone(`calf_${s}`)[1] - mute[i].bone(`calf_${s}`)[1];
+      expect(raised, `${s}, fotogramma ${i}`).toBeGreaterThan(0.06);
+      expect(raised, `${s}, fotogramma ${i}`).toBeLessThan(0.12);
+      const toChest = (f: Frame) => distance(f.bone(`calf_${s}`), mute[i].bone("spine_03")); // il petto del Mute: in fakie qui il busto pende di più
+      expect(toChest(frame), `${s}, fotogramma ${i}`).toBeLessThan(toChest(mute[i]) - 0.03);
+    }
+  });
+
+  it("i pattini hanno le punte in basso, ma meno che nel Mute", () => {
+    for (const frame of frames) for (const s of ["l", "r"] as const) {
+      expect(toesDown(frame, s), s).toBeGreaterThan(35);
+      expect(toesDown(frame, s), s).toBeLessThan(45);
+    }
   });
 
   it.skipIf(fakie)("busto, testa e braccio sinistro sono quelli del Mute", () => {
     likeMute(["neck_01", "head", "upperarm_l", "lowerarm_l", "hand_l"]);
   });
 
-  it.runIf(fakie)("in fakie il busto pende verso il pattino destro, al massimo 20 gradi più che nel Mute, e la mano sinistra resta all'altezza della testa", () => {
+  it.runIf(fakie)("in fakie il busto pende verso il pattino destro, al massimo 12 gradi più che nel Mute, e la mano sinistra resta all'altezza della testa", () => {
     for (const [i, frame] of frames.entries()) {
       const [leaning, before] = [frame, mute[i]].map((f) => from(f.bone("pelvis"), f.bone("neck_01")));
-      expect(degrees(leaning, before), `fotogramma ${i}`).toBeLessThan(20);
+      expect(degrees(leaning, before), `fotogramma ${i}`).toBeLessThan(12);
       expect(leaning[0], `fotogramma ${i}`).toBeLessThan(before[0]); // la destra del corpo è -X
       const aboveHead = frame.bone("hand_l")[1] - frame.bone("head")[1]; // nel Mute in fakie sta 4-12 cm sopra l'osso della testa, cioè la sua base
       expect(aboveHead, `fotogramma ${i}`).toBeGreaterThan(0);

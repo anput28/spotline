@@ -887,11 +887,14 @@ def build_animations(arm):
                           "knee.L": (0, 0, -2), "knee.R": (0, 0, 1)})
     make_grab(arm, "mute", mute_pose, {"skate": "L", "point": (0, -0.095, 0.212), "fingers": (1, 0, -0.2), "palm_to": (0, -0.1, -1)}, mute_fakie)
 
-    # safety (Angelo, 2026-12-28): il corpo è quello del Mute, ma la mano destra tiene la soul plate del pattino destro, da fuori: il palmo
-    # sul bordo dell'ala, sotto la caviglia, e le dita chiuse sotto. In fakie la spalla destra è girata in avanti: il busto pende un po' di
-    # più verso il pattino, altrimenti il braccio non ci arriva, e il sinistro scende per restare all'altezza della testa
-    make_grab(arm, "safety", mute_pose, {"skate": "R", "point": (0.066, 0.01, 0.052), "fingers": (-0.3, -0.3, -1), "palm_to": (-1, 0, -0.3)},
-              lambda pose: add(mute_fakie(pose), {"spine": (-6, -8, 0), "chest": (-6, -8, 0), "upper_arm.L": (0, 18, 0)}))
+    # safety (Angelo, 2026-12-28 e 29): busto e braccio sinistro del Mute, ma con le ginocchia più vicine al petto e i pattini meno inclinati.
+    # La mano destra tiene la soul plate del pattino destro, da fuori: il palmo sul bordo dell'ala, sotto la caviglia, e le dita chiuse
+    # sotto. In fakie la spalla destra è girata in avanti: il busto pende un po' di più verso il pattino, altrimenti il braccio non ci
+    # arriva, e il sinistro scende per restare all'altezza della testa
+    def safety_pose(b):
+        return merge(mute_pose(b), feet(-0.10, -0.12, -0.24, -0.09, lz=0.715, rz=0.725, lrot=(40, 12, 0), rrot=(40, 12, 0)))
+    make_grab(arm, "safety", safety_pose, {"skate": "R", "point": (0.066, 0.01, 0.052), "fingers": (-0.3, -0.3, -1), "palm_to": (-1, 0, -0.3)},
+              lambda pose: add(mute_fakie(pose), {"spine": (-4, -5, 0), "chest": (-4, -5, 0), "upper_arm.L": (0, 11, 0)}))
 
     # japan (Angelo, 2026-12-29; Book of Grinds): ginocchia avanti, ben piegate, e stinchi in orizzontale, verso destra e indietro, così i pattini, paralleli,
     # stanno sotto il corpo. Il ginocchio destro è appoggiato sul pattino sinistro, il pattino destro va oltre la spalla. La mano destra lo
