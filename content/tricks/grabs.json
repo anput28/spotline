@@ -2,6 +2,7 @@
   "grabs": [
     { "id": "mute", "name": "Mute", "direction": "neutral" },
     { "id": "japan", "name": "Japan", "direction": "up" },
-    { "id": "safety", "name": "Safety", "direction": "down", "samePoseInFakie": true }
+    { "id": "safety", "name": "Safety", "direction": "down", "samePoseInFakie": true },
+    { "id": "method", "name": "Method", "direction": "left" }
   ]
 }

@@ -321,7 +321,7 @@ describe("Angelo pubblicato, spin", () => {
 });
 
 /** Il pattino che prende la mano destra (Angelo, 2026-12-28): un grab nuovo va aggiunto qui. */
-const GRABBED: Record<string, "l" | "r"> = { mute: "l", japan: "r", safety: "r" };
+const GRABBED: Record<string, "l" | "r"> = { mute: "l", japan: "r", safety: "r", method: "r" };
 
 describe.each(loadGrabCatalog().grabs.flatMap(({ id, samePoseInFakie }) => (samePoseInFakie ? [false] : [false, true]).map((fakie) => ({ grab: id, clip: grabClip(id, fakie), fakie }))))("Angelo pubblicato, $clip", ({ grab, clip, fakie }) => {
   const frames = framesOf(published, clip);
@@ -446,6 +446,56 @@ describe("Angelo pubblicato, safety come lo vuole Angelo (2026-12-29)", () => {
         expect(tip.height, `${finger}, fotogramma ${i}`).toBeLessThan(0.056);
         expect(tip.across, `${finger}, fotogramma ${i}`).toBeLessThan(across);
       }
+    }
+  });
+});
+
+describe.each(["method", "method_fakie"])("Angelo pubblicato, %s (Book of Grinds; Angelo, 2026-12-28)", (clip) => {
+  const frames = framesOf(published, clip);
+
+  it("la schiena è quasi dritta: né curva all'indietro né piegata per arrivare al pattino", () => {
+    for (const [i, frame] of frames.entries()) {
+      const [pelvis, middle, neck] = ["pelvis", "spine_03", "neck_01"].map((bone) => frame.bone(bone));
+      expect(degrees(from(pelvis, neck), [0, 1, 0]), `fotogramma ${i}`).toBeLessThan(18);
+      expect(degrees(from(pelvis, middle), from(middle, neck)), `fotogramma ${i}`).toBeLessThan(16);
+    }
+  });
+
+  it("le ginocchia puntano in basso e gli stinchi tornano su, con i pattini dietro il corpo ma vicini", () => {
+    for (const [i, frame] of frames.entries()) for (const s of ["l", "r"]) {
+      const [hip, knee, ankle] = ["thigh", "calf", "foot"].map((bone) => frame.bone(`${bone}_${s}`));
+      expect(degrees(from(hip, knee), [0, -1, 0]), `${s}, fotogramma ${i}`).toBeLessThan(25);
+      expect(slope(knee, ankle), `${s}, fotogramma ${i}`).toBeGreaterThan(25);
+      const behind = frame.bone("pelvis")[2] - ankle[2]; // dal bacino: in fakie le anche girano
+      expect(behind, `${s}, fotogramma ${i}`).toBeGreaterThan(0.12);
+      expect(behind, `${s}, fotogramma ${i}`).toBeLessThan(0.3); // nel primo foglio, bocciato, circa 0,36
+    }
+  });
+
+  it("le gambe sono unite e i pattini paralleli", () => {
+    for (const frame of frames) {
+      expect(distance(frame.bone("foot_l"), frame.bone("foot_r"))).toBeLessThan(0.24);
+      const [left, right] = (["l", "r"] as const).map((s) => frame.skateSurface(s, wheelEnds[s])).map(([heel, toe]) => from(heel, toe));
+      expect(degrees(left, right)).toBeLessThan(8);
+    }
+  });
+
+  it("la mano destra tiene il fianco esterno del pattino, dietro il corpo", () => {
+    for (const [i, frame] of frames.entries()) {
+      const { across, along, height } = onSkate(frame, "r", "middle_01_r");
+      expect(across, `fotogramma ${i}`).toBeGreaterThan(0.04);
+      expect(height, `fotogramma ${i}`).toBeGreaterThan(0.06);
+      expect(height, `fotogramma ${i}`).toBeLessThan(0.16);
+      expect(Math.abs(along), `fotogramma ${i}`).toBeLessThan(0.1); // vicino alla caviglia: né sulla punta né sul tallone
+      expect(frame.bone("pelvis")[2] - frame.bone("hand_r")[2], `fotogramma ${i}`).toBeGreaterThan(0.2);
+    }
+  });
+
+  it("il braccio sinistro è in alto, aperto", () => {
+    for (const frame of frames) {
+      const raised = slope(frame.bone("upperarm_l"), frame.bone("hand_l"));
+      expect(raised).toBeGreaterThan(25);
+      expect(raised).toBeLessThan(65);
     }
   });
 });
@@ -996,8 +1046,8 @@ function skateEdge(frame: Frame, side: "l" | "r"): number {
   // il più lontano di lato, ma alla stessa altezza e allo stesso punto della lunghezza: 1 mm fuori posto costa come 10 mm di distanza
   const apart = (p: readonly number[]) => across(points[outer]) - across(p) - 10 * (Math.abs(p[1] - points[outer][1]) + Math.abs(along(p) - along(points[outer])));
   const inner = points.reduce((best, p, i) => (apart(p) > apart(points[best]) ? i : best), 0);
-  const slope = ([a, b]: (readonly number[])[]) => (Math.asin((b[1] - a[1]) / distance(a, b)) * 180) / Math.PI;
-  return slope(frame.skateSurface(side, [outer, inner])) - slope([points[outer], points[inner]]);
+  const [posedOuter, posedInner] = frame.skateSurface(side, [outer, inner]);
+  return slope(posedOuter, posedInner) - slope(points[outer], points[inner]);
 }
 
 /** La distanza minima tra gli assi dei due stinchi, dal ginocchio alla caviglia (m). */
@@ -1115,6 +1165,11 @@ function step(from: Frame, to: Frame, bone: string): number[] {
 /** Il vettore da `a` a `b`. */
 function from(a: ArrayLike<number>, b: ArrayLike<number>): number[] {
   return [0, 1, 2].map((i) => b[i] - a[i]);
+}
+
+/** Quanto sale la linea da `a` a `b` rispetto all'orizzontale (gradi, negativa se scende). */
+function slope(a: readonly number[], b: readonly number[]): number {
+  return (Math.asin((b[1] - a[1]) / distance(a, b)) * 180) / Math.PI;
 }
 
 /** L'angolo tra due vettori, in gradi. */

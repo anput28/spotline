@@ -56,7 +56,7 @@ Come si producono le animazioni, comuni a tutti i personaggi, lo dice l'ADR 0013
 | 22 | `spin_windup` | fusione | Carica dello spin: il busto si torce al contrario e le braccia caricano la rotazione. | **direzione tenuta mentre si carica il salto** |
 | 23 | `spin_rotate` | posa | Rotazione, raccolto. | rotazione 180, 360 e 540 gradi |
 | 24 | `spin_land`, `spin_land_fakie` | una volta | Equilibrio finale: braccia che fermano la rotazione. Il 180 e il 540 atterrano in fakie, guardando oltre la spalla. | dal verso all'atterraggio |
-| 24b | `mute`, `japan` e le loro `_fakie`, `safety` | posa | Grab Mute, Japan e Safety (ADR 0015); gli altri grab avranno la loro. | tasto Grab in volo, finché è premuto |
+| 24b | `mute`, `japan`, `method` e le loro `_fakie`, `safety` | posa | Grab Mute, Japan, Safety e Method (ADR 0015). | tasto Grab in volo, finché è premuto |
 
 #### Rampe
 

@@ -133,7 +133,7 @@ Ogni grind ha un **livello di difficoltà** diverso nel catalogo. Più è alto, 
 - **La mano arriva in 0,2 s**, e parte almeno 0,08 s dopo lo stacco, quando le gambe hanno finito di spingere. Solo da lì il grab ha un nome e può far cadere: un tocco più breve non conta. Si può tenere il tasto già da terra: la presa parte allo stacco.
 - La direzione si corregge finché la mano non è arrivata; dopo, per cambiare grab si lascia e si riprende il tasto.
 - Se nello stesso volo se ne fanno più d'uno, il nome all'atterraggio è quello dell'ultimo arrivato.
-- Le regole e il Mute arrivano con il ticket #22, poi un ticket per posa: Japan (#25), Safety (#26) e Method (#27). Finché una posa non c'è, la sua direzione dà il Mute.
+- Le regole e il Mute arrivano con il ticket #22, poi un ticket per posa: Japan (#25), Safety (#26) e Method (#27).
 
 ### Nomi a schermo
 
@@ -144,7 +144,7 @@ Ogni grind ha un **livello di difficoltà** diverso nel catalogo. Più è alto, 
 
 - Ogni trick, tranne il Safety (Angelo, 2026-12-29: una posa sola, il nome resta "Fakie Safety"), ha anche la versione in fakie e quella con l'ostacolo dall'altro lato, dove servono.
 - Prima di animare, Angelo approva un foglio con la posa da più lati e una descrizione a parole dei piedi. Può fornire lui la descrizione, che si chiede all'inizio del ticket: Book of Grinds mostra Royale, Unity e Torque solo in foto, e per i grab manca una fonte che dica quale mano prende quale pattino.
-- **In volo le punte dei pattini sono sempre inclinate verso il basso**, in tutti i trick (Angelo, 2026-12-28). Nel salto semplice e negli spin sono in giù di 50° (ticket #28; scelti da Angelo tra 20°, 35° e 50°), nel Mute di circa 55°, nel Japan di circa 50°, nel Safety di circa 35° (Angelo, 2026-12-29). A terra i pattini tornano piatti.
+- **In volo le punte dei pattini sono sempre inclinate verso il basso**, in tutti i trick (Angelo, 2026-12-28). Nel salto semplice e negli spin sono in giù di 50° (ticket #28; scelti da Angelo tra 20°, 35° e 50°), nel Mute di circa 55°, nel Japan di circa 50°, nel Safety di circa 35° (Angelo, 2026-12-29), nel Method di circa 50°, verso il basso e indietro. A terra i pattini tornano piatti.
 
 ### Parametri
 
