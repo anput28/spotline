@@ -1,4 +1,4 @@
-# Blading Game
+# spotline
 
 Simulatore di pattinaggio aggressive ambientato in luoghi reali, a partire dalla Puglia. Realizzato con [Babylon.js](https://www.babylonjs.com/) e Havok Physics.
 
@@ -24,7 +24,7 @@ npm run dev
 
 Il deploy su GitHub Pages avviene in automatico a ogni push su `main` o `alternative-dev` (vedi `.github/workflows/deploy.yml`): `main` in `/`, `alternative-dev` in `/alternative/`. È in preparazione il passaggio a itch.io: vedi [docs/pubblicazione-itch.md](docs/pubblicazione-itch.md).
 
-## Comandi di gioco (provvisori)
+## Comandi di gioco
 
 | Azione | Tastiera | Gamepad |
 |---|---|---|
@@ -39,7 +39,7 @@ Il deploy su GitHub Pages avviene in automatico a ogni push su `main` o `alterna
 | Debug livello: collisioni, linee di grind, partenza | F3 | |
 | Parametri di pattinata, grind, superfici e camera (anche nella versione pubblicata) | F4 | |
 
-Per ora i grind sono Soul (Q), Makio (W + Q), Mizou (S + Q), Acid (A + Q), Frontside / Backside (E), Royale / Backside Royale (W + E), Unity / Backside Unity (S + E) e Torque / Backside Torque (A + E); le altre direzioni danno Soul o Frontside / Backside. Per ora i grab sono Mute (F), Japan (W + F), Safety (S + F) e Method (A + F); le altre direzioni danno Mute. Le regole sono nell'[ADR 0016](docs/adr/0016-regole-dei-grind-spin-e-grab.md), lo schema completo è in [docs/input-system.md](docs/input-system.md).
+I grind sono Soul (Q), Makio (W + Q), Mizou (S + Q), Acid (A + Q), Frontside / Backside (E), Royale / Backside Royale (W + E), Unity / Backside Unity (S + E) e Torque / Backside Torque (A + E); le altre direzioni danno Soul o Frontside / Backside. I grab sono Mute (F), Japan (W + F), Safety (S + F) e Method (A + F); le altre direzioni danno Mute. Le regole sono nell'[ADR 0016](docs/adr/0016-regole-dei-grind-spin-e-grab.md), lo schema completo è in [docs/input-system.md](docs/input-system.md).
 
 ## Pipeline degli asset
 

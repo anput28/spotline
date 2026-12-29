@@ -133,7 +133,6 @@ Ogni grind ha un **livello di difficoltà** diverso nel catalogo. Più è alto, 
 - **La mano arriva in 0,2 s**, e parte almeno 0,08 s dopo lo stacco, quando le gambe hanno finito di spingere. Solo da lì il grab ha un nome e può far cadere: un tocco più breve non conta. Si può tenere il tasto già da terra: la presa parte allo stacco.
 - La direzione si corregge finché la mano non è arrivata; dopo, per cambiare grab si lascia e si riprende il tasto.
 - Se nello stesso volo se ne fanno più d'uno, il nome all'atterraggio è quello dell'ultimo arrivato.
-- Le regole e il Mute arrivano con il ticket #22, poi un ticket per posa: Japan (#25), Safety (#26) e Method (#27).
 
 ### Nomi a schermo
 
