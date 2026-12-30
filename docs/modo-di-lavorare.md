@@ -21,7 +21,7 @@ Lo stile viene prima della specifica perché si decide guardandolo.
 ## I blocchi
 
 1. **Aspetto e movimento** (✅ completato il 2026-12-26, issue #3)**:** Angelo, il park e le cinque animazioni della prova (fermo, spinta, salto, atterraggio, Soul), più le cadute.
-2. **Grind e trick:** gli altri grind, gli spin e i grab. Passo 1 concluso il 2026-12-26: le regole sono nell'[ADR 0016](adr/0016-regole-dei-grind-spin-e-grab.md).
+2. **Grind e trick** (✅ completato il 2026-12-30, issue #12)**:** gli altri grind, gli spin e i grab. Le regole sono nell'[ADR 0016](adr/0016-regole-dei-grind-spin-e-grab.md).
 3. **Demo completa:** una pattinata più fluida e divertente, il resto del catalogo delle animazioni, suoni, HUD e menu. Comincia dal passo 1, per decidere che cosa cambiare nella pattinata. Alla fine si regolano di nuovo i valori di spin, equilibrio e grab, lasciati com'erano nel blocco 2. Comprende una **versione demo separata** da quella completa: un luogo, un personaggio, una parte dei trick.
 4. **Contenuti del gioco completo:** altri 3-4 luoghi, altri 3 personaggi inventati, punteggio, livelli e sblocchi. Il secondo luogo si fa per primo, perché dice quanto costa ognuno.
 5. **Steam:** programma Windows, gamepad, salvataggi, inglese e italiano, prove su più computer.
