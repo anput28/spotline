@@ -61,7 +61,7 @@
       "family": "groove",
       "direction": "down",
       "page": 1,
-      "level": 7,
+      "level": 8,
       "contacts": { "back": -0.22, "front": 0.22 }
     },
     {
@@ -70,7 +70,7 @@
       "family": "groove",
       "direction": "left",
       "page": 1,
-      "level": 8,
+      "level": 7,
       "contacts": { "front": 0.1 }
     }
   ]

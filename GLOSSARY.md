@@ -87,4 +87,4 @@ Un grind groove con il petto rivolto all'ostacolo. Nel gioco lo ottiene chi tocc
 Un grind groove con la schiena rivolta all'ostacolo. Nel gioco lo ottiene chi tocca l'ostacolo con i pattini all'indietro rispetto alla marcia.
 
 **Livello di difficoltà**:
-Il grado di un grind, diverso per ognuno: più è alto, più è difficile tenere l'equilibrio. In futuro deciderà anche l'ordine in cui i grind si sbloccano.
+Il grado di un trick. Nei grind è diverso per ognuno: più è alto, più è difficile tenere l'equilibrio, e in futuro deciderà anche l'ordine in cui si sbloccano. Con il punteggio varrà anche per spin e grab.

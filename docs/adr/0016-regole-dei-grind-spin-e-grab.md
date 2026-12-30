@@ -118,13 +118,19 @@ Ogni grind ha un **livello di difficoltà** diverso nel catalogo. Più è alto, 
 4. Mizou
 5. Acid
 6. Royale
-7. Unity
-8. Torque
+7. Torque
+8. Unity
+
+L'ordine è confermato da Angelo giocando (2026-12-30): il Torque è passato prima dell'Unity.
 
 - Il Soul mantiene l'equilibrio di oggi. Il Makio è un po' più stabile.
 - **Formula** (ticket #16): l'instabilità del pannello è quella del Soul; ogni livello sopra ne aggiunge una quota e ogni livello sotto la toglie. La quota è 0,15, "Instabilità in più per livello" in F4. In una simulazione con un giocatore che reagisce in 0,15-0,22 s, il Makio si tiene circa il 5-7% in più del Soul e un grind di livello 8 circa il 25% in meno.
 - Il backside è un po' più instabile del frontside dello stesso grind: aggiunge una quota di 0,08, "Instabilità in più in backside" in F4 (ticket #18).
 - L'equilibrio si corregge con sinistra/destra in tutti i grind.
+- **Difficoltà e punteggio** (Angelo, 2026-12-30; si realizza con il punteggio, nel blocco 4):
+  - anche spin e grab hanno difficoltà diverse, e a difficoltà diverse corrispondono punteggi diversi;
+  - per ogni grind e trick in aria, le versioni con spin o in fakie sono sempre più difficili di quella base.
+  - Restano da decidere l'ordine dei grab e degli spin, e di quanto salgono le versioni con spin e in fakie. Oggi il livello c'è solo nei grind; spin e fakie non cambiano l'equilibrio.
 - Cadendo da un groove si usano le cadute in avanti e all'indietro, perché il corpo è di traverso.
 
 ### Grab
@@ -147,7 +153,7 @@ Ogni grind ha un **livello di difficoltà** diverso nel catalogo. Più è alto, 
 
 ### Parametri
 
-Aiuto allo spin, carica, tolleranza del grab e instabilità per livello si regolano dal pannello F4, come gli altri (ADR 0005).
+Aiuto allo spin, carica, tolleranza del grab e instabilità per livello si regolano dal pannello F4, come gli altri (ADR 0005). Angelo li ha provati insieme e li tiene così per ora (2026-12-30): la taratura fine si fa nel blocco 3, dopo aver migliorato la giocabilità.
 
 ## Alternative scartate
 

@@ -57,7 +57,7 @@ describe("catalogo dei grind", () => {
 
   it("i livelli sono quelli dell'ADR 0016", () => {
     const levels = Object.fromEntries(loadGrindCatalog().grinds.map((g) => [g.name, g.level]));
-    expect(levels).toEqual({ Makio: 1, Soul: 2, Frontside: 3, Mizou: 4, Acid: 5, Royale: 6, Unity: 7, Torque: 8 });
+    expect(levels).toEqual({ Makio: 1, Soul: 2, Frontside: 3, Mizou: 4, Acid: 5, Royale: 6, Torque: 7, Unity: 8 });
   });
 
   it("la famiglia soul è completa: W Makio, S Mizou, A Acid", () => {
